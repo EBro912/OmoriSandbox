@@ -1,10 +1,7 @@
 using System.Collections.Generic;
-using System.Runtime.InteropServices;
+using System.IO;
 using Godot;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Gif;
-using SixLabors.ImageSharp.PixelFormats;
-using Image = SixLabors.ImageSharp.Image;
+using StbImageNext;
 
 namespace OmoriSandbox;
 
@@ -27,42 +24,16 @@ public sealed class AnimatedBattleback : IBattleback
     public AnimatedBattleback(string resourcePath)
     {
         Name = resourcePath.GetFile().GetBaseName();
-        using Image<Rgba32> gif = Image.Load<Rgba32>(ProjectSettings.GlobalizePath(resourcePath));
-        byte[] rgba = new byte[gif.Width * gif.Height * 4];
-        for (int i = 0; i < gif.Frames.Count; i++)
+        using FileStream stream = File.OpenRead(ProjectSettings.GlobalizePath(resourcePath));
+        foreach (AnimatedFrameResult frame in ImageResult.AnimatedGifFramesFromStream(stream, ColorComponents.RedGreenBlueAlpha))
         {
-            using Image<Rgba32> frame = gif.Frames.CloneFrame(i);
-
-            GifFrameMetadata frameMeta = frame.Frames[0].Metadata.GetGifMetadata();
-            int delayCs = frameMeta.FrameDelay;
-            if (delayCs <= 0)
-                delayCs = 10;
-            double frameDelay = delayCs / 100d;
-
-            if (frame.DangerousTryGetSinglePixelMemory(out var memory))
-            {
-                MemoryMarshal.AsBytes(memory.Span).CopyTo(rgba);
-            }
-            else
-            {
-                frame.Frames[0].ProcessPixelRows(accessor =>
-                {
-                    for (int y = 0; y < accessor.Height; y++)
-                    {
-                        var row = accessor.GetRowSpan(y);
-                        for (int x = 0; x < accessor.Width; x++)
-                        {
-                            int offset = (y * accessor.Width + x) * 4;
-                            rgba[offset] = row[x].R;
-                            rgba[offset + 1] = row[x].G;
-                            rgba[offset + 2] = row[x].B;
-                            rgba[offset + 3] = row[x].A;
-                        }
-                    }
-                });
-            }
-            Frames.Add((ImageTexture.CreateFromImage(Godot.Image.CreateFromData(frame.Width, frame.Height, false, Godot.Image.Format.Rgba8, rgba)), frameDelay));
+            int delayMs = frame.DelayInMs;
+            if (delayMs <= 0)
+                delayMs = 100;
+            Frames.Add((ImageTexture.CreateFromImage(Image.CreateFromData(frame.Width, frame.Height, false, Image.Format.Rgba8, frame.Data)), delayMs / 1000d));
         }
+        if (Frames.Count == 0)
+            throw new InvalidDataException("No frames in GIF: " + resourcePath);
     }
 
     /// <inheritdoc/>
