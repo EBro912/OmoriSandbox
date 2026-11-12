@@ -19,6 +19,7 @@ internal partial class DisplayLayout : Node
     internal Vector2 Margin { get; private set; }
     internal bool EdgePortraits { get; private set; }
     internal int CanvasWidth { get; private set; }
+    internal bool IntegerScaling { get; private set; }
     internal float OffsetX => (Width - 640) / 2f;
     internal float SideAreaWidth => OffsetX;
     internal Vector2 LayerOffset => Margin + new Vector2(OffsetX, 0);
@@ -50,6 +51,7 @@ internal partial class DisplayLayout : Node
     // window size the layout was last computed for
     private Vector2I WindowSize;
     private Rect2I RawSafeArea;
+    private Vector2 VisibleSize;
 
     public override void _EnterTree()
     {
@@ -118,14 +120,13 @@ internal partial class DisplayLayout : Node
         while (!Platform.IsMobile && width * scale % 1f != 0f)
             width -= 2;
         Vector2 shown = new(width * scale, LogicalHeight * scale);
-        Vector2 margin = ((new Vector2(size.X, size.Y) - shown) / 2f).Floor().Max(Vector2.Zero) / scale;
-        if (window.ContentScaleFactor != scale)
-            window.ContentScaleFactor = scale;
+        Vector2 margin = ApplyStretch(window, size, width, scale, shown);
+        Vector2 visible = window.GetVisibleRect().Size;
         Rect2 safe = ToCanvas(RawSafeArea, scale, new Vector2(size.X, size.Y) / scale);
         bool safeChanged = safe != SafeAreaCanvas;
         SafeAreaCanvas = safe;
         bool resized = width != Width;
-        if (!resized && scale == Scale && margin == Margin)
+        if (!resized && scale == Scale && margin == Margin && visible == VisibleSize)
         {
             if (safeChanged)
                 PlaceLayers();
@@ -134,6 +135,7 @@ internal partial class DisplayLayout : Node
         Width = width;
         Scale = scale;
         Margin = margin;
+        VisibleSize = visible;
         if (!resized)
         {
             PlaceLayers();
@@ -143,11 +145,58 @@ internal partial class DisplayLayout : Node
         return true;
     }
 
-    private static float FitScale(int width, Vector2I size)
+    private static Vector2 ApplyStretch(Window window, Vector2I size, int width, float scale, Vector2 shown)
+    {
+        bool whole = scale % 1f == 0f;
+        if (!Platform.IsMobile && whole && (shown.X < size.X || shown.Y < size.Y) && (size.Y - (int)shown.Y) % 2 == 0)
+        {
+            SetStretch(window, Window.ContentScaleModeEnum.CanvasItems, Window.ContentScaleAspectEnum.Ignore, Window.ContentScaleStretchEnum.Integer, new Vector2I(width, LogicalHeight), 1f);
+            if (IsExactScale(window, scale))
+                return Vector2.Zero;
+        }
+        else if (!Platform.IsMobile && !whole && shown.X < size.X)
+        {
+            SetStretch(window, Window.ContentScaleModeEnum.CanvasItems, Window.ContentScaleAspectEnum.Keep, Window.ContentScaleStretchEnum.Fractional, new Vector2I((int)shown.X, size.Y), scale);
+            if (IsExactScale(window, scale))
+                return new Vector2(0, Mathf.Floor((size.Y - shown.Y) / 2f) / scale);
+        }
+        SetStretch(window, Window.ContentScaleModeEnum.Disabled, Window.ContentScaleAspectEnum.Keep, Window.ContentScaleStretchEnum.Fractional, new Vector2I(MinWidth, LogicalHeight), scale);
+        return ((new Vector2(size.X, size.Y) - shown) / 2f).Floor().Max(Vector2.Zero) / scale;
+    }
+
+    private static void SetStretch(Window window, Window.ContentScaleModeEnum mode, Window.ContentScaleAspectEnum aspect, Window.ContentScaleStretchEnum stretch, Vector2I contentSize, float factor)
+    {
+        if (window.ContentScaleFactor > factor)
+            window.ContentScaleFactor = factor;
+        bool settled = window.ContentScaleStretch == stretch && window.ContentScaleAspect == aspect && window.ContentScaleSize == contentSize;
+        // avoid unnecessary viewport updates by checking these individually
+        if (!settled && window.ContentScaleMode != Window.ContentScaleModeEnum.Disabled)
+            window.ContentScaleMode = Window.ContentScaleModeEnum.Disabled;
+        if (window.ContentScaleStretch != stretch)
+            window.ContentScaleStretch = stretch;
+        if (window.ContentScaleAspect != aspect)
+            window.ContentScaleAspect = aspect;
+        if (window.ContentScaleSize != contentSize)
+            window.ContentScaleSize = contentSize;
+        if (window.ContentScaleFactor != factor)
+            window.ContentScaleFactor = factor;
+        if (window.ContentScaleMode != mode)
+            window.ContentScaleMode = mode;
+    }
+
+    private static bool IsExactScale(Window window, float scale)
+    {
+        Vector2 actual = window.GetFinalTransform().Scale;
+        return Mathf.Abs(actual.X - scale) < 0.0001f && Mathf.Abs(actual.Y - scale) < 0.0001f;
+    }
+
+    private float FitScale(int width, Vector2I size)
     {
         if (Platform.IsMobile)
             return Math.Min(size.X / (float)width, size.Y / (float)LogicalHeight);
         float scale = Math.Max(1, Math.Min(size.X / width, size.Y / LogicalHeight));
+        if (IntegerScaling)
+            return scale;
         foreach (float step in FractionalScales)
         {
             if (step > scale && width * step <= size.X && LogicalHeight * step <= size.Y)
@@ -159,6 +208,13 @@ internal partial class DisplayLayout : Node
     public void SetCanvasWidth(int width)
     {
         CanvasWidth = Math.Clamp(width, 0, MaxWidth);
+        if (IsNodeReady())
+            Refresh();
+    }
+
+    public void SetIntegerScaling(bool enabled)
+    {
+        IntegerScaling = enabled;
         if (IsNodeReady())
             Refresh();
     }
@@ -204,7 +260,7 @@ internal partial class DisplayLayout : Node
         foreach (CanvasLayer layer in ExtraLayers)
             layer.Offset = LayerOffset;
 
-        Vector2 visible = ScreenSize;
+        Vector2 visible = GetWindow().GetVisibleRect().Size;
         float right = Margin.X + Width;
         float bottom = Margin.Y + LogicalHeight;
         Fill(Letterbox[0], new Rect2(0, 0, visible.X, Margin.Y));

@@ -35,6 +35,7 @@ window/size/viewport_width=640
 window/size/viewport_height=480
 window/size/resizable=false
 window/handheld/orientation=4
+window/size/maximize_disabled.windows=true
 
 [dotnet]
 

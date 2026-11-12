@@ -123,6 +123,7 @@ public partial class GameManager : Node
 		BattlebackRoot.CallDeferred(Node.MethodName.AddChild, BattlebackLayer);
 		BattlebackRoot.CallDeferred(Node.MethodName.MoveChild, BattlebackLayer, 0);
 		
+		RenderingServer.SetDefaultClearColor(Colors.Black);
 		GD.Print("Version: " + Version);
 
 		DiscordManager = new();
@@ -312,10 +313,17 @@ public partial class GameManager : Node
 		foreach (string key in preset.RuleOverrides.Keys.Where(key => SettingsMenuManager.Instance.RuleSettings.All(rule => rule.Key != key)))
 			GD.PushWarning($"Preset {preset.Name} overrides an unknown rule \"{key}\", ignoring it");
 		SettingsMenuManager.Instance.ActiveRuleOverrides = preset.RuleOverrides;
+		GetParent<CanvasLayer>().Visible = true;
 		if (SpawnBattle(preset, startingStage))
 			return true;
+		HideBattleScene();
 		SettingsMenuManager.Instance.ActiveRuleOverrides = null;
 		return false;
+	}
+
+	internal void HideBattleScene()
+	{
+		GetParent<CanvasLayer>().Visible = false;
 	}
 
 	private bool SpawnBattle(BattlePreset preset, int startingStage)
@@ -369,7 +377,7 @@ public partial class GameManager : Node
 			party.Add(actor);
 		}
 
-		if (party.Count == 0)
+		if (party.Count == 0 && !(preset.Type is GameModeType.Normal && SettingsMenuManager.Instance.AllowNoParty))
 		{
 			GD.PrintErr($"Preset {preset.Name} has no party members that could be spawned, not starting the battle.");
 			ShowCannotStartDialog("This preset has no party members that could be spawned.\nAdd a party member in the editor, or check the console for errors.");
@@ -390,7 +398,7 @@ public partial class GameManager : Node
 			enemy.Add(en);
 		}
 
-		if (preset.Type is GameModeType.Normal && enemy.Count == 0)
+		if (preset.Type is GameModeType.Normal && enemy.Count == 0 && !SettingsMenuManager.Instance.AllowNoEnemies)
 		{
 			GD.PrintErr($"Preset {preset.Name} has no enemies that could be spawned, not starting the battle.");
 			DespawnAll();

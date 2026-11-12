@@ -29,7 +29,7 @@ internal sealed class MrJawsumAlt : Enemy
     // VANILLA BUG: the Boss Rush summon doesn't refresh MR. JAWSUM, so after a lone mid-turn SUMMON MINION a hit on him that lands before he's refreshed isn't shared with the new gators
     internal bool BarrierHasFriends { get; private set; }
 
-    private void RefreshBarrier() => BarrierHasFriends = BattleManager.Instance.GetAllAliveEnemies().Count > 1;
+    private void RefreshBarrier() => BarrierHasFriends = BattleManager.Instance.GetAliveEnemies().Count > 1;
 
     private void RefreshBarrierOnChange(ref int seen, int value)
     {
@@ -132,7 +132,7 @@ internal sealed class MrJawsumAlt : Enemy
         await DialogueManager.Instance.WaitForDialogue();
     }
 
-    public override async Task OnStartOfBattle()
+    public override Task OnSpawned()
     {
         BarrierHP = CurrentHP;
         BarrierJuice = CurrentJuice;
@@ -146,6 +146,11 @@ internal sealed class MrJawsumAlt : Enemy
         AddStatModifier("MinionBarrier");
         SpawnGatorGuy();
         SpawnGatorGuy();
+        return Task.CompletedTask;
+    }
+
+    public override async Task OnStartOfBattle()
+    {
         DialogueManager.Instance.QueueMessage(this, @"Boys...\! would you be so kind as to show these kids the way out?");
         await DialogueManager.Instance.WaitForDialogue();
     }

@@ -42,6 +42,8 @@ public partial class SettingsMenuManager : Control
 
 		PixelSnappingCheckbox.Toggled += ApplyPixelSnapping;
 
+		IntegerScalingCheckbox.Toggled += value => DisplayLayout.Instance?.SetIntegerScaling(value);
+
 		TitleMusicDropdown.ItemSelected += index =>
 		{
 			string picked = TitleMusicDropdown.GetItemText((int)index);
@@ -140,6 +142,7 @@ public partial class SettingsMenuManager : Control
 		WindowSizeDropdown.Selected = Math.Max(0, Array.IndexOf(WindowScales, (int)config.GetValue("Settings", "WindowScale", 1)));
 		ApplyWindowedSize();
 		LastWindowMode = GetWindow().Mode;
+		LockWindowSize(IsFullscreen(LastWindowMode));
 		PortraitsDropdown.Selected = (bool)config.GetValue("Settings", "EdgePortraits", false) ? 1 : 0;
 		DisplayLayout.Instance?.SetEdgePortraits(PortraitsDropdown.Selected == 1);
 		if (Platform.IsMobile)
@@ -148,6 +151,8 @@ public partial class SettingsMenuManager : Control
 			FullscreenCheckbox.ButtonPressed = (bool)config.GetValue("Settings", "Fullscreen", false);
 		PixelSnappingCheckbox.ButtonPressed = (bool)config.GetValue("Settings", "PixelSnapping", false);
 		ApplyPixelSnapping(PixelSnappingCheckbox.ButtonPressed);
+		IntegerScalingCheckbox.ButtonPressed = (bool)config.GetValue("Settings", "IntegerScaling", false);
+		DisplayLayout.Instance?.SetIntegerScaling(IntegerScalingCheckbox.ButtonPressed);
 		MasterSlider.Value = (float)config.GetValue("Settings", "MasterVolume", 0.75f);
 		SFXSlider.Value = (float)config.GetValue("Settings", "SFXVolume", 1f);
 		BGMSlider.Value = (float)config.GetValue("Settings", "BGMVolume", 0.5f);
@@ -195,6 +200,7 @@ public partial class SettingsMenuManager : Control
 			FullscreenCheckbox.Visible = false;
 			WindowSizeDropdown.GetParent<Control>().Visible = false;
 			PortraitsDropdown.GetParent<Control>().Visible = false;
+			IntegerScalingCheckbox.Visible = false;
 			KeyboardBindingHeader.Visible = false;
 		}
 
@@ -240,6 +246,7 @@ public partial class SettingsMenuManager : Control
 		bool wasFullscreen = IsFullscreen(LastWindowMode);
 		LastWindowMode = mode;
 		FullscreenCheckbox.SetPressedNoSignal(IsFullscreen(mode));
+		LockWindowSize(IsFullscreen(mode));
 		if (wasFullscreen && !IsFullscreen(mode))
 			ApplyWindowedSize();
 	}
@@ -295,6 +302,7 @@ public partial class SettingsMenuManager : Control
 		config.SetValue("Settings", "CanvasWidth", AspectWidths[AspectDropdown.Selected]);
 		config.SetValue("Settings", "EdgePortraits", PortraitsDropdown.Selected == 1);
 		config.SetValue("Settings", "PixelSnapping", PixelSnappingCheckbox.ButtonPressed);
+		config.SetValue("Settings", "IntegerScaling", IntegerScalingCheckbox.ButtonPressed);
 		config.SetValue("Settings", "MasterVolume", AudioServer.GetBusVolumeLinear(AudioServer.GetBusIndex("Master")));
 		config.SetValue("Settings", "BGMVolume", AudioServer.GetBusVolumeLinear(AudioServer.GetBusIndex("BGM")));
 		config.SetValue("Settings", "BGSVolume", AudioServer.GetBusVolumeLinear(AudioServer.GetBusIndex("BGS")));
@@ -375,6 +383,12 @@ public partial class SettingsMenuManager : Control
 		return new Vector2I(WidthAt(scale) * scale, DisplayLayout.LogicalHeight * scale);
 	}
 
+	private void LockWindowSize(bool locked)
+	{
+		WindowSizeDropdown.Disabled = locked;
+		WindowSizeDropdown.FocusMode = locked ? FocusModeEnum.None : FocusModeEnum.All;
+	}
+
 	private void ApplyWindowedSize()
 	{
 		if (Platform.IsMobile)
@@ -414,7 +428,9 @@ public partial class SettingsMenuManager : Control
 		("ShowStateIcons", ShowStateIconsCheckbox, false),
 		("EnemySelectionWrapping", EnemySelectionWrappingCheckbox, false),
 		("PlayFinalDuet", PlayFinalDuetCheckbox, false),
-		("EnableDebugDamage", EnableDebugDamageCheckbox, false)
+		("EnableDebugDamage", EnableDebugDamageCheckbox, false),
+		("AllowNoParty", AllowNoPartyCheckbox, false),
+		("AllowNoEnemies", AllowNoEnemiesCheckbox, false)
 	];
 
 	internal IReadOnlyList<(string Key, CheckBox Box)> RuleSettings =>
@@ -507,6 +523,8 @@ public partial class SettingsMenuManager : Control
 	public bool PerTargetBuffTiers => Rule("PerTargetBuffTiers", PerTargetBuffTiersCheckbox);
 	public bool AllowEnemyAbort => Rule("AllowEnemyAbort", AllowEnemyAbortCheckbox);
 	public bool EnableDebugDamage => EnableDebugDamageCheckbox.ButtonPressed;
+	public bool AllowNoParty => AllowNoPartyCheckbox.ButtonPressed;
+	public bool AllowNoEnemies => AllowNoEnemiesCheckbox.ButtonPressed;
 	public bool CombinedAccuracy => Rule("CombinedAccuracy", CombinedAccuracyCheckbox);
 	public bool AllowStateReapplyOnRemoval => Rule("AllowStateReapplyOnRemoval", AllowStateReapplyOnRemovalCheckbox);
 	public int BattlelogSpeed => (int)BattlelogSpeedSlider.Value;
@@ -535,6 +553,7 @@ public partial class SettingsMenuManager : Control
 	[Export] private OptionButton AspectDropdown;
 	[Export] private OptionButton PortraitsDropdown;
 	[Export] private CheckBox PixelSnappingCheckbox;
+	[Export] private CheckBox IntegerScalingCheckbox;
 	[Export] private Label KeyboardBindingHeader;
 	[Export] private HSlider BattlelogSpeedSlider;
 	[Export] private HSlider ActionDelaySlider;
@@ -564,6 +583,8 @@ public partial class SettingsMenuManager : Control
 	[Export] private CheckBox PerTargetBuffTiersCheckbox;
 	[Export] private CheckBox AllowEnemyAbortCheckbox;
 	[Export] private CheckBox EnableDebugDamageCheckbox;
+	[Export] private CheckBox AllowNoPartyCheckbox;
+	[Export] private CheckBox AllowNoEnemiesCheckbox;
 	[Export] private CheckBox CombinedAccuracyCheckbox;
 	[Export] private CheckBox AllowStateReapplyOnRemovalCheckbox;
 	[Export] private HSlider RestartHoldTimeSlider;
