@@ -207,6 +207,7 @@ public partial class BattleManager : Node
 
 	private bool RestartQueued;
 	private double RestartTimer;
+	private bool RestartArmed;
 
 	private readonly MenuRepeat DirectionRepeat = new();
 
@@ -214,6 +215,9 @@ public partial class BattleManager : Node
 	/// Whether a battle is currently ongoing.
 	/// </summary>
 	public bool IsBattling { get; private set; }
+
+	internal bool EndOfBattleOptionsShown => EndOfBattleOptionsContainer.Visible;
+	internal bool SwitchSidesAvailable => IsBattling && Phase == BattlePhase.TargetSelection && SelectedAction?.Target == SkillTarget.AllyOrEnemy;
 
 	/// <summary>
 	/// The battle's turn count. Starts from 0 at battle start and resets in every new battle and Boss Rush stage.
@@ -685,11 +689,13 @@ public partial class BattleManager : Node
 				RestartLabel.Visible = true;
 				RestartLabel.Text = "Restarting...";
 				RestartTimer = SettingsMenuManager.Instance.RestartHoldTime;
+				RestartArmed = true;
 			}
 		}
 
-		if (Input.IsActionJustReleased("Restart"))
+		if (!Input.IsActionPressed("Restart"))
 		{
+			RestartArmed = false;
 			if (!RestartQueued)
 			{
 				RestartLabel.Visible = false;
@@ -697,7 +703,7 @@ public partial class BattleManager : Node
 			}
 		}
 
-		if (Input.IsActionPressed("Restart"))
+		if (RestartArmed)
 		{
 			if (!RestartQueued && !InDeathBeat)
 			{
@@ -908,6 +914,7 @@ public partial class BattleManager : Node
 		RestartLabel.Visible = false;
 		RestartQueued = false;
 		RestartTimer = 1;
+		RestartArmed = false;
 		IsBattling = false;
 		if (wasBattling)
 			RaiseGuarded(BattleExited, "BattleExited");
@@ -1771,6 +1778,12 @@ public partial class BattleManager : Node
 				return;
 			case SkillTarget.AllyOrEnemy:
 				CurrentPartyMemberTarget = CurrentParty[CurrentPartyMember].Position;
+				if (MainMenuManager.Instance.CurrentInputMode == InputMode.Touch)
+				{
+					BattleLogManager.Instance.ClearAndShowMessage("Use on whom?\nTap Switch sides to switch sides.");
+					return;
+				}
+
 				string key = SettingsMenuManager.Instance.GetBindingDisplayForAction("SwitchSides")
 					.ToUpper();
 				BattleLogManager.Instance.ClearAndShowMessage($"Use on whom?\nPress {key} to switch sides.");
@@ -2907,6 +2920,7 @@ public partial class BattleManager : Node
 		InDeathBeat = true;
 		RestartLabel.Visible = false;
 		RestartTimer = SettingsMenuManager.Instance.RestartHoldTime;
+		RestartArmed = false;
 		DeathBeatUsed = true;
 		await Wait.Frames(20);
 		AudioManager.Instance.PlaySFX("BA_ear_ringing", volume: 0.9f);

@@ -1,0 +1,231 @@
+[gd_scene format=3 uid="uid://bt18g0ibgbwxu"]
+
+[ext_resource type="Script" uid="uid://dabgvsmf0ayce" path="res://scripts/mobile/MobileControls.cs" id="1_mbctl"]
+[ext_resource type="FontFile" uid="uid://bdh481cgsv8wf" path="res://fonts/OMORI_GAME2.ttf" id="2_font"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pill"]
+bg_color = Color(0.15, 0.15, 0.15, 0.8)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.75)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_circle"]
+bg_color = Color(0.15, 0.15, 0.15, 0.8)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.75)
+corner_radius_top_left = 29
+corner_radius_top_right = 29
+corner_radius_bottom_right = 29
+corner_radius_bottom_left = 29
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cell"]
+bg_color = Color(0.15, 0.15, 0.15, 0.8)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.75)
+
+[node name="MobileControls" type="CanvasLayer" unique_id=1320417589 node_paths=PackedStringArray("Root", "Restart", "SpeedUp", "SwitchSides", "Accept", "Back", "DPad", "DPadUp", "DPadDown", "DPadLeft", "DPadRight")]
+layer = 128
+script = ExtResource("1_mbctl")
+Root = NodePath("Root")
+Restart = NodePath("Root/Restart")
+SpeedUp = NodePath("Root/SpeedUp")
+SwitchSides = NodePath("Root/SwitchSides")
+Accept = NodePath("Root/Accept")
+Back = NodePath("Root/Back")
+DPad = NodePath("Root/DPad")
+DPadUp = NodePath("Root/DPad/Up")
+DPadDown = NodePath("Root/DPad/Down")
+DPadLeft = NodePath("Root/DPad/Left")
+DPadRight = NodePath("Root/DPad/Right")
+
+[node name="Root" type="Control" parent="." unique_id=210374621]
+visible = false
+mouse_filter = 2
+
+[node name="Restart" type="Panel" parent="Root" unique_id=422464918]
+modulate = Color(1, 1, 1, 0.7)
+layout_mode = 0
+offset_left = 86.0
+offset_top = 16.0
+offset_right = 190.0
+offset_bottom = 56.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_pill")
+
+[node name="Label" type="Label" parent="Root/Restart" unique_id=441621397]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 16
+text = "Hold: Restart"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SpeedUp" type="Panel" parent="Root" unique_id=513844986]
+modulate = Color(1, 1, 1, 0.7)
+layout_mode = 0
+offset_left = 853.0
+offset_top = 16.0
+offset_right = 957.0
+offset_bottom = 56.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_pill")
+
+[node name="Label" type="Label" parent="Root/SpeedUp" unique_id=987954955]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 16
+text = "Hold: Speed up"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SwitchSides" type="Panel" parent="Root" unique_id=1170772400]
+modulate = Color(1, 1, 1, 0.7)
+layout_mode = 0
+offset_left = 853.0
+offset_top = 261.0
+offset_right = 957.0
+offset_bottom = 301.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_pill")
+
+[node name="Label" type="Label" parent="Root/SwitchSides" unique_id=1209110927]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 16
+text = "Switch sides"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Accept" type="Panel" parent="Root" unique_id=1271032253]
+modulate = Color(1, 1, 1, 0.7)
+layout_mode = 0
+offset_left = 909.0
+offset_top = 317.0
+offset_right = 967.0
+offset_bottom = 375.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_circle")
+
+[node name="Label" type="Label" parent="Root/Accept" unique_id=1292735633]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 16
+text = "Confirm"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Back" type="Panel" parent="Root" unique_id=1517237470]
+modulate = Color(1, 1, 1, 0.7)
+layout_mode = 0
+offset_left = 844.0
+offset_top = 373.0
+offset_right = 902.0
+offset_bottom = 431.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_circle")
+
+[node name="Label" type="Label" parent="Root/Back" unique_id=1563400329]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 16
+text = "Back"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DPad" type="Control" parent="Root" unique_id=1682177693]
+layout_mode = 0
+offset_left = 75.0
+offset_top = 305.0
+offset_right = 201.0
+offset_bottom = 431.0
+mouse_filter = 2
+
+[node name="Up" type="Panel" parent="Root/DPad" unique_id=1850649841]
+modulate = Color(1, 1, 1, 0.7)
+layout_mode = 0
+offset_left = 43.333
+offset_right = 82.667
+offset_bottom = 39.333
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_cell")
+
+[node name="Down" type="Panel" parent="Root/DPad" unique_id=1885647008]
+modulate = Color(1, 1, 1, 0.7)
+layout_mode = 0
+offset_left = 43.333
+offset_top = 86.667
+offset_right = 82.667
+offset_bottom = 126.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_cell")
+
+[node name="Left" type="Panel" parent="Root/DPad" unique_id=2013657551]
+modulate = Color(1, 1, 1, 0.7)
+layout_mode = 0
+offset_top = 43.333
+offset_right = 39.333
+offset_bottom = 82.667
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_cell")
+
+[node name="Right" type="Panel" parent="Root/DPad" unique_id=2143769427]
+modulate = Color(1, 1, 1, 0.7)
+layout_mode = 0
+offset_left = 86.667
+offset_top = 43.333
+offset_right = 126.0
+offset_bottom = 82.667
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_cell")

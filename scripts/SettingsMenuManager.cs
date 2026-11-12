@@ -100,6 +100,11 @@ public partial class SettingsMenuManager : Control
 			SpeedUpLabel.Text = $"{value:0.00}x";
 		};
 
+		DPadSizeSlider.ValueChanged += value =>
+		{
+			DPadSizeLabel.Text = $"{value * 100:0}%";
+		};
+
 		DialogueSpeedSlider.ValueChanged += value =>
 		{
 			DialogueSpeedLabel.Text = value >= DialogueSpeedSlider.MaxValue ? "Instant" : $"{value:0.00}x";
@@ -167,6 +172,8 @@ public partial class SettingsMenuManager : Control
 
 		RestartHoldTimeSlider.Value = (double)config.GetValue("Keybinds", "RestartHoldTime", 1d);
 		SpeedUpSlider.Value = (double)config.GetValue("Keybinds", "SpeedUpMultiplier", 1.5d);
+		DPadSizeSlider.Value = (double)config.GetValue("Keybinds", "TouchDPadSize", 1d);
+		SwapConfirmBackCheckbox.ButtonPressed = (bool)config.GetValue("Keybinds", "TouchSwapConfirmBack", false);
 		foreach (Node node in KeybindGrid.GetChildren())
 		{
 			if (node is KeybindButton keybind)
@@ -182,6 +189,7 @@ public partial class SettingsMenuManager : Control
 			}
 		}
 
+		TouchControls.Visible = Platform.IsMobile;
 		if (Platform.IsMobile)
 		{
 			FullscreenCheckbox.Visible = false;
@@ -306,6 +314,8 @@ public partial class SettingsMenuManager : Control
 
 		config.SetValue("Keybinds", "RestartHoldTime", RestartHoldTimeSlider.Value);
 		config.SetValue("Keybinds", "SpeedUpMultiplier", SpeedUpSlider.Value);
+		config.SetValue("Keybinds", "TouchDPadSize", DPadSizeSlider.Value);
+		config.SetValue("Keybinds", "TouchSwapConfirmBack", SwapConfirmBackCheckbox.ButtonPressed);
 		foreach (Node node in KeybindGrid.GetChildren())
 		{
 			if (node is KeybindButton keybind)
@@ -510,6 +520,8 @@ public partial class SettingsMenuManager : Control
 	public double SelectionChangeSpeed => SelectionChangeSpeedSlider.Value;
 	public double RestartHoldTime => RestartHoldTimeSlider.Value;
 	public double SpeedUpMultiplier => SpeedUpSlider.Value;
+	public double DPadSize => DPadSizeSlider.Value;
+	public bool SwapConfirmBack => SwapConfirmBackCheckbox.ButtonPressed;
 
 	[Export] private TextureRect Logo;
 	[Export] private AnimatedSprite2D OmoriFace;
@@ -558,6 +570,10 @@ public partial class SettingsMenuManager : Control
 	[Export] private Label RestartHoldTimeLabel;
 	[Export] private HSlider SpeedUpSlider;
 	[Export] private Label SpeedUpLabel;
+	[Export] private Control TouchControls;
+	[Export] private HSlider DPadSizeSlider;
+	[Export] private Label DPadSizeLabel;
+	[Export] private CheckBox SwapConfirmBackCheckbox;
 	[Export] private GridContainer KeybindGrid;
 	[Export] private Button ResetKeybindsButton;
 	[Export] private Button BackButton;

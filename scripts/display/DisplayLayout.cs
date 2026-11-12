@@ -23,7 +23,11 @@ internal partial class DisplayLayout : Node
     internal float SideAreaWidth => OffsetX;
     internal Vector2 LayerOffset => Margin + new Vector2(OffsetX, 0);
     internal Rect2 VisibleBattleRect => new(-OffsetX, 0, Width, LogicalHeight);
-    
+    internal Rect2I? SafeAreaOverride { get; set; }
+    internal Vector2 ScreenSize => new Vector2(WindowSize.X, WindowSize.Y) / Scale;
+    internal Rect2 CoreRect => new(LayerOffset.X, Margin.Y, 640, LogicalHeight);
+    internal Rect2 SafeAreaCanvas { get; private set; }
+
     internal int ExtraLayerCount => ExtraLayers.Count;
 
     [Export] private CanvasLayer[] Layers;
@@ -45,6 +49,7 @@ internal partial class DisplayLayout : Node
     private float StatusBarRight;
     // window size the layout was last computed for
     private Vector2I WindowSize;
+    private Rect2I RawSafeArea;
 
     public override void _EnterTree()
     {
@@ -63,9 +68,25 @@ internal partial class DisplayLayout : Node
     
     public override void _Process(double delta)
     {
-        if (GetWindow().Size == WindowSize)
+        if (GetWindow().Size == WindowSize && ReadSafeArea() == RawSafeArea)
             return;
         Refresh();
+    }
+
+    internal static Rect2 ToCanvas(Rect2I safeArea, float scale, Vector2 screenSize)
+    {
+        Rect2 screen = new(Vector2.Zero, screenSize);
+        if (safeArea.Size.X <= 0 || safeArea.Size.Y <= 0)
+            return screen;
+        Rect2 area = new(new Vector2(safeArea.Position.X, safeArea.Position.Y) / scale, new Vector2(safeArea.Size.X, safeArea.Size.Y) / scale);
+        return area.Intersection(screen);
+    }
+
+    private Rect2I ReadSafeArea()
+    {
+        if (!Platform.IsMobile)
+            return default;
+        return SafeAreaOverride ?? DisplayServer.GetDisplaySafeArea();
     }
 
     // picks the canvas width and the largest scale step at which it fits the window
@@ -74,6 +95,7 @@ internal partial class DisplayLayout : Node
         Window window = GetWindow();
         Vector2I size = window.Size;
         WindowSize = size;
+        RawSafeArea = ReadSafeArea();
         if (size.X <= 0 || size.Y <= 0)
             return false;
         int width;
@@ -99,9 +121,16 @@ internal partial class DisplayLayout : Node
         Vector2 margin = ((new Vector2(size.X, size.Y) - shown) / 2f).Floor().Max(Vector2.Zero) / scale;
         if (window.ContentScaleFactor != scale)
             window.ContentScaleFactor = scale;
+        Rect2 safe = ToCanvas(RawSafeArea, scale, new Vector2(size.X, size.Y) / scale);
+        bool safeChanged = safe != SafeAreaCanvas;
+        SafeAreaCanvas = safe;
         bool resized = width != Width;
         if (!resized && scale == Scale && margin == Margin)
+        {
+            if (safeChanged)
+                PlaceLayers();
             return false;
+        }
         Width = width;
         Scale = scale;
         Margin = margin;
@@ -175,13 +204,17 @@ internal partial class DisplayLayout : Node
         foreach (CanvasLayer layer in ExtraLayers)
             layer.Offset = LayerOffset;
 
-        Vector2 visible = new Vector2(WindowSize.X, WindowSize.Y) / Scale;
+        Vector2 visible = ScreenSize;
         float right = Margin.X + Width;
         float bottom = Margin.Y + LogicalHeight;
         Fill(Letterbox[0], new Rect2(0, 0, visible.X, Margin.Y));
         Fill(Letterbox[1], new Rect2(0, bottom, visible.X, visible.Y - bottom));
         Fill(Letterbox[2], new Rect2(0, Margin.Y, Margin.X, LogicalHeight));
         Fill(Letterbox[3], new Rect2(right, Margin.Y, visible.X - right, LogicalHeight));
+
+        float dx = Math.Max(0, SafeAreaCanvas.Position.X - Margin.X);
+        StatusBar.OffsetLeft = StatusBarLeft - OffsetX + dx;
+        StatusBar.OffsetRight = StatusBarRight - OffsetX + dx;
     }
 
     private void Apply()
@@ -220,9 +253,6 @@ internal partial class DisplayLayout : Node
         PerfectheartOverlayParent.Position = new Vector2(OffsetX, 0);
         PerfectheartOverlay.Position = new Vector2(-OffsetX, 0);
         PerfectheartOverlayDarken.Position = new Vector2(-OffsetX, 0);
-
-        StatusBar.OffsetLeft = StatusBarLeft - OffsetX;
-        StatusBar.OffsetRight = StatusBarRight - OffsetX;
     }
 
     internal void FillCoverage(Control control)

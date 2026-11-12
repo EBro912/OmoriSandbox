@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using OmoriSandbox.Animation;
@@ -8,14 +9,27 @@ namespace OmoriSandbox.Editor;
 
 internal partial class MainMenuManager : Node
 {
+	private static readonly HashSet<Key> DeviceKeys =
+	[
+		Key.Back, Key.Volumeup, Key.Volumedown, Key.Volumemute, Key.Mediaplay, Key.Mediastop,
+		Key.Mediaprevious, Key.Medianext, Key.Mediarecord, Key.Standby, Key.Unknown, Key.None,
+	];
 	private int ActiveController = -1;
-	internal bool UsingController => ActiveController >= 0;
+	internal InputMode CurrentInputMode { get; private set; }
+	internal bool UsingController => CurrentInputMode == InputMode.Controller;
 
 	public override void _Ready()
 	{
 		Instance = this;
+		ResetInputMode();
 		GetWindow().WindowInput += TrackInputDevice;
 		Input.JoyConnectionChanged += OnJoyConnectionChanged;
+	}
+
+	internal void ResetInputMode()
+	{
+		CurrentInputMode = Platform.IsMobile ? InputMode.Touch : InputMode.KeyboardMouse;
+		ActiveController = -1;
 	}
 
 	public override void _ExitTree()
@@ -31,13 +45,18 @@ internal partial class MainMenuManager : Node
 			case InputEventJoypadButton { Pressed: true }:
 			case InputEventJoypadMotion motion when Mathf.Abs(motion.AxisValue) >= 0.75f:
 				ActiveController = @event.Device;
+				CurrentInputMode = InputMode.Controller;
 				break;
-			case InputEventKey { Pressed: true, Echo: false }:
-			case InputEventMouseButton { Pressed: true }:
-			case InputEventMouseMotion mouse when mouse.Relative != Vector2.Zero:
+			case InputEventKey { Pressed: true, Echo: false } key when !Platform.IsMobile || !DeviceKeys.Contains(key.Keycode):
+			case InputEventMouseButton { Pressed: true } mouseButton when mouseButton.Device != InputEvent.DeviceIdEmulation || !Platform.IsMobile:
+			case InputEventMouseMotion mouse when mouse.Relative != Vector2.Zero && (mouse.Device != InputEvent.DeviceIdEmulation || !Platform.IsMobile):
+				ActiveController = -1;
+				CurrentInputMode = InputMode.KeyboardMouse;
+				break;
 			case InputEventScreenTouch { Pressed: true }:
 			case InputEventScreenDrag:
 				ActiveController = -1;
+				CurrentInputMode = Platform.IsMobile ? InputMode.Touch : InputMode.KeyboardMouse;
 				break;
 		}
 	}
@@ -45,7 +64,7 @@ internal partial class MainMenuManager : Node
 	private void OnJoyConnectionChanged(long device, bool connected)
 	{
 		if (!connected && device == ActiveController)
-			ActiveController = -1;
+			ResetInputMode();
 	}
 
 	public override void _Process(double delta)

@@ -360,7 +360,7 @@ theme_override_styles/hover = ExtResource("12_1ajci")
 text = "Quit
 "
 
-[node name="Settings" type="Panel" parent="Main" unique_id=1298067288 node_paths=PackedStringArray("Logo", "OmoriFace", "MasterSlider", "BGMSlider", "BGSSlider", "SFXSlider", "TestSFXButton", "FullscreenCheckbox", "WindowSizeDropdown", "AspectDropdown", "PortraitsDropdown", "PixelSnappingCheckbox", "KeyboardBindingHeader", "BattlelogSpeedSlider", "ActionDelaySlider", "DialogueSpeedSlider", "DialogueSpeedLabel", "TextSkipCheckbox", "ShowFPSCheckbox", "LogDebugCheckbox", "PreventRunCheckbox", "DisableDamageLimitCheckbox", "DisableStatLimitCheckbox", "ShowMoreInfoCheckbox", "ShowStateIconsCheckbox", "EnemySelectionWrappingCheckbox", "PlayFinalDuetCheckbox", "SelectionHoldTimeSlider", "SelectionHoldTimeLabel", "SelectionChangeSpeedSlider", "SelectionChangeSpeedLabel", "UseConsoleSpdCheckbox", "UseConsoleDefCheckbox", "InfiniteBuffsDebuffsCheckbox", "VertigoUsesAtkCheckbox", "ToysUseEmotionDamageCheckbox", "SpaceExHusbandReleaseEnergyCheckbox", "ReleaseEnergyAnyPartyCheckbox", "PerTargetBuffTiersCheckbox", "AllowEnemyAbortCheckbox", "EnableDebugDamageCheckbox", "CombinedAccuracyCheckbox", "AllowStateReapplyOnRemovalCheckbox", "RestartHoldTimeSlider", "RestartHoldTimeLabel", "SpeedUpSlider", "SpeedUpLabel", "KeybindGrid", "ResetKeybindsButton", "BackButton", "MainControls", "SettingsTabs", "TitleMusicDropdown", "TitleLoopPointSpinBox", "TitleLoopSetCurrentButton")]
+[node name="Settings" type="Panel" parent="Main" unique_id=1298067288 node_paths=PackedStringArray("Logo", "OmoriFace", "MasterSlider", "BGMSlider", "BGSSlider", "SFXSlider", "TestSFXButton", "FullscreenCheckbox", "WindowSizeDropdown", "AspectDropdown", "PortraitsDropdown", "PixelSnappingCheckbox", "KeyboardBindingHeader", "BattlelogSpeedSlider", "ActionDelaySlider", "DialogueSpeedSlider", "DialogueSpeedLabel", "TextSkipCheckbox", "ShowFPSCheckbox", "LogDebugCheckbox", "PreventRunCheckbox", "DisableDamageLimitCheckbox", "DisableStatLimitCheckbox", "ShowMoreInfoCheckbox", "ShowStateIconsCheckbox", "EnemySelectionWrappingCheckbox", "PlayFinalDuetCheckbox", "SelectionHoldTimeSlider", "SelectionHoldTimeLabel", "SelectionChangeSpeedSlider", "SelectionChangeSpeedLabel", "UseConsoleSpdCheckbox", "UseConsoleDefCheckbox", "InfiniteBuffsDebuffsCheckbox", "VertigoUsesAtkCheckbox", "ToysUseEmotionDamageCheckbox", "SpaceExHusbandReleaseEnergyCheckbox", "ReleaseEnergyAnyPartyCheckbox", "PerTargetBuffTiersCheckbox", "AllowEnemyAbortCheckbox", "EnableDebugDamageCheckbox", "CombinedAccuracyCheckbox", "AllowStateReapplyOnRemovalCheckbox", "RestartHoldTimeSlider", "RestartHoldTimeLabel", "SpeedUpSlider", "SpeedUpLabel", "TouchControls", "DPadSizeSlider", "DPadSizeLabel", "SwapConfirmBackCheckbox", "KeybindGrid", "ResetKeybindsButton", "BackButton", "MainControls", "SettingsTabs", "TitleMusicDropdown", "TitleLoopPointSpinBox", "TitleLoopSetCurrentButton")]
 visible = false
 offset_left = 120.0
 offset_top = 19.0
@@ -417,6 +417,10 @@ RestartHoldTimeSlider = NodePath("Tabs/Controls/VBoxContainer/RestartDelaySlider
 RestartHoldTimeLabel = NodePath("Tabs/Controls/VBoxContainer/RestartDelaySlider/Label")
 SpeedUpSlider = NodePath("Tabs/Controls/VBoxContainer/SpeedUpSlider/HSlider")
 SpeedUpLabel = NodePath("Tabs/Controls/VBoxContainer/SpeedUpSlider/Label")
+TouchControls = NodePath("Tabs/Controls/VBoxContainer/TouchControls")
+DPadSizeSlider = NodePath("Tabs/Controls/VBoxContainer/TouchControls/DPadSizeSlider/HSlider")
+DPadSizeLabel = NodePath("Tabs/Controls/VBoxContainer/TouchControls/DPadSizeSlider/Label")
+SwapConfirmBackCheckbox = NodePath("Tabs/Controls/VBoxContainer/TouchControls/SwapConfirmBack")
 KeybindGrid = NodePath("Tabs/Controls/VBoxContainer/KeybindsContainer")
 ResetKeybindsButton = NodePath("Tabs/Controls/VBoxContainer/ResetBindsButton")
 BackButton = NodePath("BackButton")
@@ -1281,6 +1285,51 @@ size_flags_horizontal = 4
 theme_override_fonts/font = ExtResource("2_ekxnf")
 theme_override_font_sizes/font_size = 20
 text = "1.50x"
+
+[node name="TouchControls" type="VBoxContainer" parent="Main/Settings/Tabs/Controls/VBoxContainer" unique_id=1188301101]
+layout_mode = 2
+
+[node name="DPadSize" type="Label" parent="Main/Settings/Tabs/Controls/VBoxContainer/TouchControls" unique_id=1188301102]
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 0
+theme_override_fonts/font = ExtResource("2_ekxnf")
+theme_override_font_sizes/font_size = 20
+text = "D-Pad Size"
+
+[node name="DPadSizeSlider" type="HBoxContainer" parent="Main/Settings/Tabs/Controls/VBoxContainer/TouchControls" unique_id=1188301103]
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+alignment = 1
+
+[node name="HSlider" type="HSlider" parent="Main/Settings/Tabs/Controls/VBoxContainer/TouchControls/DPadSizeSlider" unique_id=1188301104]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+tooltip_text = "Size of the on-screen d-pad"
+min_value = 0.8
+max_value = 1.35
+step = 0.05
+value = 1.0
+scrollable = false
+
+[node name="Label" type="Label" parent="Main/Settings/Tabs/Controls/VBoxContainer/TouchControls/DPadSizeSlider" unique_id=1188301105]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_fonts/font = ExtResource("2_ekxnf")
+theme_override_font_sizes/font_size = 20
+text = "100%"
+
+[node name="SwapConfirmBack" type="CheckBox" parent="Main/Settings/Tabs/Controls/VBoxContainer/TouchControls" unique_id=1188301106]
+layout_mode = 2
+size_flags_horizontal = 4
+tooltip_text = "Puts Back at the upper right and Confirm at the lower left"
+theme_override_fonts/font = ExtResource("2_ekxnf")
+theme_override_font_sizes/font_size = 20
+theme_override_colors/checkbox_unchecked_color = Color(3.2944162, 3.2944162, 3.2944162, 1)
+text = "Swap Confirm and Back"
 
 [node name="BindingHeaders" type="HBoxContainer" parent="Main/Settings/Tabs/Controls/VBoxContainer" unique_id=2081743485]
 layout_mode = 2
