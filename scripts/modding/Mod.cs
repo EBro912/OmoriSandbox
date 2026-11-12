@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+#if !GODOT_MOBILE
 using HarmonyLib;
+#endif
 using OmoriSandbox.Actors;
 using OmoriSandbox.Battle;
 using OmoriSandbox.Battle.Emotions;
@@ -20,6 +22,7 @@ public abstract partial class Mod : Node
     /// </summary>
     public string Id { get; internal set; }
 
+#if !GODOT_MOBILE
     private Harmony _harmony;
 
     /// <summary>
@@ -49,6 +52,7 @@ public abstract partial class Mod : Node
     /// Called automatically by the <see cref="ModManager"/> when the game exits.
     /// </summary>
     internal void UnpatchAll() => _harmony?.UnpatchAll(_harmony.Id);
+#endif
 
     /// <summary>
     /// Whether the mod with the given id has finished loading.

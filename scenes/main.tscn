@@ -60,6 +60,7 @@
 [ext_resource type="PackedScene" path="res://scenes/effects/cherish.tscn" id="66_chrsh"]
 [ext_resource type="PackedScene" path="res://scenes/effects/succumb.tscn" id="67_sccmb"]
 [ext_resource type="Shader" path="res://assets/glitch_shader.gdshader" id="68_glitch"]
+[ext_resource type="Script" path="res://scripts/mobile/MobileLifecycle.cs" id="69_mblfc"]
 
 [sub_resource type="ViewportTexture" id="ViewportTexture_dgi5k"]
 viewport_path = NodePath("BattleCanvas/UI/BattlebackRoot/FullScreenEffects/SubViewport")
@@ -1109,3 +1110,6 @@ color = Color(0, 0, 0, 1)
 [node name="Right" type="ColorRect" parent="Letterbox" unique_id=1735419005]
 mouse_filter = 2
 color = Color(0, 0, 0, 1)
+
+[node name="MobileLifecycle" type="Node" parent="." unique_id=1735419010]
+script = ExtResource("69_mblfc")

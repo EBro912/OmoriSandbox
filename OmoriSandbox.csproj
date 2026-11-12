@@ -4,6 +4,9 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <GenerateDocumentationFile>True</GenerateDocumentationFile>
   </PropertyGroup>
+  <PropertyGroup>
+    <OmoriMobileBuild Condition="'$(GodotTargetPlatform)' == 'android' or '$(GodotTargetPlatform)' == 'ios'">true</OmoriMobileBuild>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
     <NoWarn>1701;1702</NoWarn>
   </PropertyGroup>
@@ -14,13 +17,16 @@
     <NoWarn>1701;1702</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Lib.Harmony" Version="2.4.2" />
+    <PackageReference Include="Lib.Harmony" Version="2.4.2" Condition="'$(OmoriMobileBuild)' != 'true'" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="StbImageNext" Version="1.1.0" />
   </ItemGroup>
+  <ItemGroup Condition="'$(OmoriMobileBuild)' == 'true'">
+    <Compile Remove="examples/**" />
+  </ItemGroup>
   <ItemGroup>
     <!-- Discord Game SDK native library for Linux -->
-    <None Include="libdiscord_game_sdk.so" Condition="Exists('libdiscord_game_sdk.so')">
+    <None Include="libdiscord_game_sdk.so" Condition="Exists('libdiscord_game_sdk.so') and '$(OmoriMobileBuild)' != 'true'">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>

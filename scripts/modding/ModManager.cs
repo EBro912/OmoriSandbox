@@ -36,9 +36,11 @@ internal partial class ModManager : Node
 	{
 		Instance = this;
 		
+#if !GODOT_MOBILE
 		AppDomain.CurrentDomain.AssemblyResolve += ResolveFromGameContext;
 		ExposeUnwindSymbols();
 		HarmonyLoadContextFix.Install();
+#endif
 
 		if (!DirAccess.DirExistsAbsolute("user://mods"))
 		{
@@ -102,6 +104,7 @@ internal partial class ModManager : Node
 				GD.PushError($"Unhandled exception in {node.GetType().FullName}.OnUnload: {ex}");
 			}
 
+#if !GODOT_MOBILE
 			try
 			{
 				node.UnpatchAll();
@@ -110,11 +113,15 @@ internal partial class ModManager : Node
 			{
 				GD.PushError($"Failed to remove Harmony patches for mod {node.Id}: {ex}");
 			}
+#endif
 		}
 
+#if !GODOT_MOBILE
 		AppDomain.CurrentDomain.AssemblyResolve -= ResolveFromGameContext;
+#endif
 	}
 
+#if !GODOT_MOBILE
 	// Godot loads external dlls into its own isolated load context, which can break Harmony patches as
 	// Harmony's dynamically loaded shim assembly uses its own ALC. we can utilize the AssemblyResolve event to nudge the patcher
 	// in the right direction by passing it the assembly that it's looking for from Godot's isolated ALC,
@@ -154,6 +161,8 @@ internal partial class ModManager : Node
 		if (error != null)
 			GD.PushWarning($"Failed to load libgcc_s.so.1 ({error}), Harmony patches will fail to apply on this system!");
 	}
+
+#endif
 
 	public void LoadMods()
 	{
@@ -288,6 +297,7 @@ internal partial class ModManager : Node
 		return true;
 	}
 
+#if !GODOT_MOBILE
 	private bool LoadModAssemblies(string dirName, ModMetadata metadata)
 	{
 		string[] dlls = DirAccess.GetFilesAt("user://mods/" + dirName)
@@ -369,6 +379,17 @@ internal partial class ModManager : Node
 			GD.PushWarning($"Mod {dirName} contains DLLs, but no Mod subclass was found in any of them.");
 		return true;
 	}
+#else
+	private bool LoadModAssemblies(string dirName, ModMetadata metadata)
+	{
+		if (!DirAccess.GetFilesAt("user://mods/" + dirName)
+			    .Any(x => x.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)))
+			return true;
+
+		GD.PushError($"Mod {metadata.Name} contains C# code (.dll), which isn't supported on mobile, skipping!");
+		return false;
+	}
+#endif
 
 	private void LoadPresets(string root, string dir, ModLoadReport report)
 	{

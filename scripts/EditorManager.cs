@@ -33,6 +33,7 @@ internal partial class EditorManager : Node
 		foreach ((string key, CheckBox box) in SettingsMenuManager.Instance.RuleSettings)
 			AddRuleOverrideRow(key, box);
 		
+		PresetFolderButton.Visible = !Platform.IsMobile;
 		PresetFolderButton.Pressed += () =>
 		{
 			Error error = OS.ShellOpen(ProjectSettings.GlobalizePath("user://presets"));
@@ -202,6 +203,11 @@ internal partial class EditorManager : Node
 		ResetPresetDropdown();
 	}
 	
+	internal void RequestReturn()
+	{
+		ReturnButton.EmitSignal(BaseButton.SignalName.Pressed);
+	}
+
 	public void ReturnToTitle()
 	{
 		MainMenuManager.Instance.ReturnToTitle();

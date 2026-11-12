@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using OmoriSandbox.Animation;
 using OmoriSandbox.Extensions;
@@ -76,6 +77,13 @@ internal partial class MainMenuManager : Node
 		if (!MainMenu.Visible || KeybindButton.IsCapturing || !ControllerBinding.IsController(@event) ||
 		    !@event.IsActionPressed("ui_cancel"))
 			return;
+		if (!TitleBack())
+			return;
+		GetViewport().SetInputAsHandled();
+	}
+
+	private bool TitleBack()
+	{
 		if (Settings.Visible)
 			Settings.Close();
 		else if (CreditsPanel.Visible)
@@ -83,8 +91,30 @@ internal partial class MainMenuManager : Node
 		else if (QuitButton.Text == "Back")
 			QuitButton.EmitSignal(BaseButton.SignalName.Pressed);
 		else
-			return;
-		GetViewport().SetInputAsHandled();
+			return false;
+		return true;
+	}
+
+	internal bool GoBack()
+	{
+		if (KeybindButton.IsCapturing)
+			return false;
+		if (GetWindow().GetEmbeddedSubwindows().LastOrDefault(window => window is PopupMenu) is { } dropdown)
+		{
+			dropdown.Notification((int)NotificationWMCloseRequest);
+			return true;
+		}
+		if (GetWindow().GetLastExclusiveWindow() is AcceptDialog dialog)
+		{
+			dialog.Notification((int)NotificationWMCloseRequest);
+			return true;
+		}
+		if (Editor.Visible)
+		{
+			EditorManager.Instance.RequestReturn();
+			return true;
+		}
+		return MainMenu.Visible && TitleBack();
 	}
 
 	public void Init()
@@ -93,6 +123,9 @@ internal partial class MainMenuManager : Node
 		
 		SettingsMenuManager.Instance.PlayTitleBGM();
 		PlayButton.GrabFocus(hideFocus: !UsingController);
+		if (Platform.IsMobile)
+			SetQuitButtonBack(false);
+		ModFolderButton.Visible = !Platform.IsMobile;
 		Settings.VisibilityChanged += () =>
 		{
 			if (!Settings.Visible && MainMenu.Visible && MainControls.Visible)
@@ -102,7 +135,10 @@ internal partial class MainMenuManager : Node
 		PlayButton.Pressed += () =>
 		{
 			if (TitlePresetDropdown.Selected == -1)
+			{
+				this.ShowNoteDialog("No Presets", "You don't have any presets yet.\nSelect Editor, then Normal or Boss Rush to make one.");
 				return;
+			}
 
 			string presetName = TitlePresetDropdown.GetItemText(TitlePresetDropdown.Selected);
 			if (!PresetManager.Instance.TryGetPreset(presetName, out BattlePreset preset))
@@ -124,7 +160,7 @@ internal partial class MainMenuManager : Node
 			EditorSettingsContainer.Visible = false;
 			LoadExistingButton.Visible = true;
 			NewPresetContainer.Visible = true;
-			QuitButton.Text = "Back";
+			SetQuitButtonBack(true);
 		};
 
 		NormalPresetButton.Pressed += () =>
@@ -142,7 +178,10 @@ internal partial class MainMenuManager : Node
 		LoadExistingButton.Pressed += () =>
 		{
 			if (TitlePresetDropdown.Selected == -1)
+			{
+				this.ShowNoteDialog("No Presets", "You don't have any presets yet.\nSelect Normal or Boss Rush to make one.");
 				return;
+			}
 			EditorManager.Instance.LoadPreset(TitlePresetDropdown.Selected);
 			EnterEditor();
 		};
@@ -182,7 +221,7 @@ internal partial class MainMenuManager : Node
 				EditorSettingsContainer.Visible = true;
 				LoadExistingButton.Visible = false;
 				NewPresetContainer.Visible = false;
-				QuitButton.Text = "Quit";
+				SetQuitButtonBack(false);
 			}
 			else
 			{
@@ -299,12 +338,18 @@ internal partial class MainMenuManager : Node
 		EditorSettingsContainer.Visible = true;
 		LoadExistingButton.Visible = false;
 		NewPresetContainer.Visible = false;
-		QuitButton.Text = "Quit";
+		SetQuitButtonBack(false);
 		MainMenu.Visible = true;
 		Editor.Visible = false;
 		PlayButton.GrabFocus(hideFocus: !UsingController);
 		GameManager.Instance.DiscordManager.SetMainMenu();
 		Engine.TimeScale = 1f;
+	}
+
+	private void SetQuitButtonBack(bool back)
+	{
+		QuitButton.Text = back ? "Back" : "Quit";
+		QuitButton.Visible = back || !Platform.IsMobile;
 	}
 
 	private void UpdateStageSelectorVisiblity(int index)

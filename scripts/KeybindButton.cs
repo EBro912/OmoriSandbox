@@ -37,6 +37,12 @@ internal partial class KeybindButton : Control
             }
         }
         Reset();
+        if (Platform.IsMobile)
+        {
+            KeyButton.Visible = false;
+            if (AssociatedAction == "ToggleFullscreen")
+                Visible = false;
+        }
         KeyButton.Pressed += () => StartCapture(false);
         ControllerButton.Pressed += () => StartCapture(true);
         VisibilityChanged += () =>

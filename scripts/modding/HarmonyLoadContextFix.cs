@@ -1,3 +1,4 @@
+#if !GODOT_MOBILE
 using System;
 using System.Linq;
 using System.Reflection;
@@ -95,3 +96,4 @@ internal static class HarmonyLoadContextFix
 		GD.Print($"Installed Harmony ILGeneratorProxy in {context}");
 	}
 }
+#endif

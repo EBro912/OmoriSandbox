@@ -1,3 +1,4 @@
+#if !GODOT_MOBILE
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -152,3 +153,4 @@ internal class DiscordManager
         DiscordDisabled = true;
     }
 }
+#endif

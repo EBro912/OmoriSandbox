@@ -129,7 +129,7 @@ public partial class SettingsMenuManager : Control
 		BackButton.Pressed += Close;
 		
 		// calling these after subscribing to the above events
-		int canvasWidth = (int)config.GetValue("Settings", "CanvasWidth", 640);
+		int canvasWidth = (int)config.GetValue("Settings", "CanvasWidth", Platform.IsMobile ? 0 : 640);
 		AspectDropdown.Selected = Math.Max(0, Array.IndexOf(AspectWidths, canvasWidth));
 		DisplayLayout.Instance?.SetCanvasWidth(AspectWidths[AspectDropdown.Selected]);
 		WindowSizeDropdown.Selected = Math.Max(0, Array.IndexOf(WindowScales, (int)config.GetValue("Settings", "WindowScale", 1)));
@@ -137,7 +137,10 @@ public partial class SettingsMenuManager : Control
 		LastWindowMode = GetWindow().Mode;
 		PortraitsDropdown.Selected = (bool)config.GetValue("Settings", "EdgePortraits", false) ? 1 : 0;
 		DisplayLayout.Instance?.SetEdgePortraits(PortraitsDropdown.Selected == 1);
-		FullscreenCheckbox.ButtonPressed = (bool)config.GetValue("Settings", "Fullscreen", false);
+		if (Platform.IsMobile)
+			FullscreenCheckbox.SetPressedNoSignal((bool)config.GetValue("Settings", "Fullscreen", false));
+		else
+			FullscreenCheckbox.ButtonPressed = (bool)config.GetValue("Settings", "Fullscreen", false);
 		PixelSnappingCheckbox.ButtonPressed = (bool)config.GetValue("Settings", "PixelSnapping", false);
 		ApplyPixelSnapping(PixelSnappingCheckbox.ButtonPressed);
 		MasterSlider.Value = (float)config.GetValue("Settings", "MasterVolume", 0.75f);
@@ -179,6 +182,14 @@ public partial class SettingsMenuManager : Control
 			}
 		}
 
+		if (Platform.IsMobile)
+		{
+			FullscreenCheckbox.Visible = false;
+			WindowSizeDropdown.GetParent<Control>().Visible = false;
+			PortraitsDropdown.GetParent<Control>().Visible = false;
+			KeyboardBindingHeader.Visible = false;
+		}
+
 		// persist settings whenever the menu is closed so a crash doesn't lose them
 		VisibilityChanged += () =>
 		{
@@ -187,7 +198,7 @@ public partial class SettingsMenuManager : Control
 			else
 			{
 				SettingsTabs.CurrentTab = 0;
-				FullscreenCheckbox.GrabFocus(hideFocus: !MainMenuManager.Instance.UsingController);
+				(Platform.IsMobile ? (Control)AspectDropdown : FullscreenCheckbox).GrabFocus(hideFocus: !MainMenuManager.Instance.UsingController);
 			}
 		};
 
@@ -207,6 +218,8 @@ public partial class SettingsMenuManager : Control
 
 	public override void _Process(double delta)
 	{
+		if (Platform.IsMobile)
+			return;
 		// a key being captured for a rebind must not also trigger its old/new action
 		if (Input.IsActionJustPressed("ToggleFullscreen") && !KeybindButton.IsCapturing)
 		{
@@ -354,6 +367,8 @@ public partial class SettingsMenuManager : Control
 
 	private void ApplyWindowedSize()
 	{
+		if (Platform.IsMobile)
+			return;
 		if (!IsWindowed())
 			return;
 		Window window = GetWindow();
@@ -508,6 +523,7 @@ public partial class SettingsMenuManager : Control
 	[Export] private OptionButton AspectDropdown;
 	[Export] private OptionButton PortraitsDropdown;
 	[Export] private CheckBox PixelSnappingCheckbox;
+	[Export] private Label KeyboardBindingHeader;
 	[Export] private HSlider BattlelogSpeedSlider;
 	[Export] private HSlider ActionDelaySlider;
 	[Export] private HSlider DialogueSpeedSlider;

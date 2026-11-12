@@ -1,3 +1,4 @@
+#if !GODOT_MOBILE
 using System;
 using System.Runtime.InteropServices;
 
@@ -581,3 +582,4 @@ namespace Discord
         }
     }
 }
+#endif

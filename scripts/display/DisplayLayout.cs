@@ -20,6 +20,7 @@ internal partial class DisplayLayout : Node
     internal bool EdgePortraits { get; private set; }
     internal int CanvasWidth { get; private set; }
     internal float OffsetX => (Width - 640) / 2f;
+    internal float SideAreaWidth => OffsetX;
     internal Vector2 LayerOffset => Margin + new Vector2(OffsetX, 0);
     internal Rect2 VisibleBattleRect => new(-OffsetX, 0, Width, LogicalHeight);
     
@@ -54,7 +55,8 @@ internal partial class DisplayLayout : Node
     {
         StatusBarLeft = StatusBar.OffsetLeft;
         StatusBarRight = StatusBar.OffsetRight;
-        GetWindow().MinSize = new Vector2I(MinWidth, LogicalHeight);
+        if (!Platform.IsMobile)
+            GetWindow().MinSize = new Vector2I(MinWidth, LogicalHeight);
         if (!Refresh())
             Apply();
     }
@@ -91,7 +93,7 @@ internal partial class DisplayLayout : Node
             // even widths keep the centring offset whole
             width -= width % 2;
         }
-        while (width * scale % 1f != 0f)
+        while (!Platform.IsMobile && width * scale % 1f != 0f)
             width -= 2;
         Vector2 shown = new(width * scale, LogicalHeight * scale);
         Vector2 margin = ((new Vector2(size.X, size.Y) - shown) / 2f).Floor().Max(Vector2.Zero) / scale;
@@ -114,6 +116,8 @@ internal partial class DisplayLayout : Node
 
     private static float FitScale(int width, Vector2I size)
     {
+        if (Platform.IsMobile)
+            return Math.Min(size.X / (float)width, size.Y / (float)LogicalHeight);
         float scale = Math.Max(1, Math.Min(size.X / width, size.Y / LogicalHeight));
         foreach (float step in FractionalScales)
         {
@@ -132,7 +136,7 @@ internal partial class DisplayLayout : Node
 
     public void SetEdgePortraits(bool enabled)
     {
-        EdgePortraits = enabled;
+        EdgePortraits = enabled && !Platform.IsMobile;
         Apply();
     }
 
