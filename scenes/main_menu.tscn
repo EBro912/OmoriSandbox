@@ -56,7 +56,7 @@ TitlePresetDropdown = NodePath("../Main/MainControls/PresetSelector/PresetDropdo
 StageSelectorParent = NodePath("../Main/MainControls/StageSelector")
 StageSelectorSpinBox = NodePath("../Main/MainControls/StageSelector/StageSpinBox")
 
-[node name="EditorManager" type="Node" parent="." unique_id=1425104684 node_paths=PackedStringArray("BGMPreview", "BattlebackPreview", "AddActorControls", "AddEnemyControl", "ActorTabs", "EnemyTabs", "BattlebackBGMEditor", "StartingEnergySlider", "StartingEnergyValue", "FollowupTierSlider", "FollowupTierValue", "EnergyBarVisibilityDropdown", "DisableDialogue", "DisableDamageNumbers", "CombinedBuffsDebuffs", "LockBGMAndBattleback", "ItemlessMode", "MenuSkinDropdown", "WindowSkinDropdown", "Toastless", "RuleOverridesGrid", "AddItemButton", "ItemContainer", "SearchInput", "SearchButton", "Results", "SavePresetButton", "PresetInput", "LoadPresetButton", "DeletePresetButton", "PresetDropdown", "ResetButton", "ReturnButton", "PresetFolderButton", "AddStageButton", "DuplicateStageButton", "RemoveStageButton", "MoveStageLeftButton", "MoveStageRightButton", "ImportPresetDropdown", "ImportButton", "StageTabs", "MainTabs")]
+[node name="EditorManager" type="Node" parent="." unique_id=1425104684 node_paths=PackedStringArray("BGMPreview", "BattlebackPreview", "AddActorControls", "AddEnemyControl", "ActorTabs", "EnemyTabs", "BattlebackBGMEditor", "StartingEnergySlider", "StartingEnergyValue", "FollowupTierSlider", "FollowupTierValue", "EnergyBarVisibilityDropdown", "DisableDialogue", "DisableDamageNumbers", "CombinedBuffsDebuffs", "LockBGMAndBattleback", "ItemlessMode", "MenuSkinDropdown", "WindowSkinDropdown", "Toastless", "RuleOverridesGrid", "AddItemButton", "ItemContainer", "SearchInput", "SearchButton", "Results", "SavePresetButton", "PresetInput", "LoadPresetButton", "DeletePresetButton", "PresetDropdown", "ResetButton", "ReturnButton", "PresetFolderButton", "AddStageButton", "DuplicateStageButton", "RemoveStageButton", "MoveStageLeftButton", "MoveStageRightButton", "ImportPresetDropdown", "ImportButton", "StageTabs", "MainTabs", "PresetImportButton", "PresetExportButton", "PresetFilesHelpButton", "PresetImportDialog", "PresetExportDialog")]
 script = ExtResource("12_7b55j")
 BGMPreview = NodePath("../BGMPreview")
 BattlebackPreview = NodePath("../Editor/BattlebackPreview")
@@ -105,6 +105,11 @@ ImportPresetDropdown = NodePath("../Editor/SettingsTabs/Boss Rush/VBoxContainer/
 ImportButton = NodePath("../Editor/SettingsTabs/Boss Rush/VBoxContainer/HBoxContainer3/Import")
 StageTabs = NodePath("../Editor/SettingsTabs/Boss Rush/VBoxContainer/StageTabs")
 MainTabs = NodePath("../Editor/SettingsTabs")
+PresetImportButton = NodePath("../Editor/SettingsTabs/Settings/VBoxContainer/Other/ImportPreset")
+PresetExportButton = NodePath("../Editor/SettingsTabs/Settings/VBoxContainer/Other/ExportPreset")
+PresetFilesHelpButton = NodePath("../Editor/SettingsTabs/Settings/VBoxContainer/Other/PresetFilesHelp")
+PresetImportDialog = NodePath("../Editor/PresetImportDialog")
+PresetExportDialog = NodePath("../Editor/PresetExportDialog")
 
 [node name="BGMPreview" type="AudioStreamPlayer" parent="." unique_id=981559878]
 bus = &"BGM"
@@ -2135,6 +2140,39 @@ theme_override_styles/pressed = ExtResource("11_7b55j")
 theme_override_styles/hover = ExtResource("12_1ajci")
 text = "Open Preset Folder"
 
+[node name="ImportPreset" type="Button" parent="Editor/SettingsTabs/Settings/VBoxContainer/Other" unique_id=1156978706]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_fonts/font = ExtResource("2_ekxnf")
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = ExtResource("10_1ajci")
+theme_override_styles/pressed = ExtResource("11_7b55j")
+theme_override_styles/hover = ExtResource("12_1ajci")
+text = "Import Preset"
+
+[node name="ExportPreset" type="Button" parent="Editor/SettingsTabs/Settings/VBoxContainer/Other" unique_id=1713968258]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_fonts/font = ExtResource("2_ekxnf")
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = ExtResource("10_1ajci")
+theme_override_styles/pressed = ExtResource("11_7b55j")
+theme_override_styles/hover = ExtResource("12_1ajci")
+text = "Export Preset"
+
+[node name="PresetFilesHelp" type="Button" parent="Editor/SettingsTabs/Settings/VBoxContainer/Other" unique_id=153250397]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_fonts/font = ExtResource("2_ekxnf")
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = ExtResource("10_1ajci")
+theme_override_styles/pressed = ExtResource("11_7b55j")
+theme_override_styles/hover = ExtResource("12_1ajci")
+text = "Add or Share Presets"
+
 [node name="Reset" type="Button" parent="Editor/SettingsTabs/Settings/VBoxContainer/Other" unique_id=1303359625]
 layout_mode = 2
 size_flags_horizontal = 4
@@ -2694,3 +2732,14 @@ text = "Rule Overrides"
 [node name="RuleOverrides" type="GridContainer" parent="Editor/SettingsTabs/Rules/VBoxContainer" unique_id=212072295]
 layout_mode = 2
 columns = 2
+
+[node name="PresetImportDialog" type="FileDialog" parent="Editor" unique_id=607865742]
+file_mode = 0
+access = 2
+filters = PackedStringArray("*.json;Battle Preset;application/json,text/plain,application/octet-stream")
+use_native_dialog = true
+
+[node name="PresetExportDialog" type="FileDialog" parent="Editor" unique_id=1861113020]
+access = 2
+filters = PackedStringArray("*;Battle Preset;application/json")
+use_native_dialog = true

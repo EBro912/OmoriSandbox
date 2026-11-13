@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using Godot;
 using OmoriSandbox.Battle;
 using OmoriSandbox.Extensions;
@@ -19,6 +20,7 @@ internal partial class EditorManager : Node
 	private const int BossRushTabIdx = 4;
 	private static readonly string[] RuleChoices = ["Use Global", "On", "Off"];
 	private readonly Dictionary<string, OptionButton> RuleDropdowns = [];
+	private bool SkippedReportShown;
 
 	public void Init()
 	{
@@ -33,7 +35,7 @@ internal partial class EditorManager : Node
 		foreach ((string key, CheckBox box) in SettingsMenuManager.Instance.RuleSettings)
 			AddRuleOverrideRow(key, box);
 		
-		PresetFolderButton.Visible = !Platform.IsMobile;
+		ApplyPlatformPresetButtons();
 		PresetFolderButton.Pressed += () =>
 		{
 			Error error = OS.ShellOpen(ProjectSettings.GlobalizePath("user://presets"));
@@ -42,6 +44,20 @@ internal partial class EditorManager : Node
 				GD.PrintErr("Failed to open presets folder");
 			}
 		};
+		PresetImportButton.Pressed += PresetImportDialog.PopupFileDialog;
+		PresetImportDialog.FileSelected += ImportPresetFile;
+		PresetExportButton.Pressed += () =>
+		{
+			if (PresetDropdown.Selected == -1)
+			{
+				ShowWindow("Export Preset", "Save a preset first, then choose it in the list above.");
+				return;
+			}
+			PresetExportDialog.CurrentFile = PresetDropdown.GetItemText(PresetDropdown.Selected) + ".json";
+			PresetExportDialog.PopupFileDialog();
+		};
+		PresetExportDialog.FileSelected += ExportPresetTo;
+		PresetFilesHelpButton.Pressed += () => ShowWindow("Presets and the Files App", "To add a preset, open the Files app and go to\nOn My iPhone (or On My iPad) > OmoriSandbox > presets.\nCopy the preset's .json file into that folder,\nthen close the game completely and open it again.\n\nTo share a preset, copy its .json file out of\nthe same folder.");
 		
 		ReturnButton.Pressed += () =>
 		{
@@ -200,7 +216,9 @@ internal partial class EditorManager : Node
 
 		ResetButton.Pressed += PreResetToDefault;
 
+		PresetManager.Instance.PresetsChanged += ResetPresetDropdown;
 		ResetPresetDropdown();
+		ReportSkippedPresetsAfterStartup();
 	}
 	
 	internal void RequestReturn()
@@ -389,13 +407,17 @@ internal partial class EditorManager : Node
 		preset.Enemies = enemies;
 		preset.Stages = stages;
 
-		PresetManager.Instance.SavePreset(preset);
+		if (!PresetManager.Instance.TrySavePreset(preset, out string error))
+		{
+			ShowWindow("Error", "Couldn't save the preset.\n" + error);
+			return;
+		}
 
+		PresetDropdown.Selected = PresetDropdown.GetItemIndex(preset.Name);
 		ShowWindow("Success", "Saved preset to user://presets/" + PresetInput.Text + ".json");
 
 		MainMenuManager.Instance.LastLoadedPreset = PresetInput.Text;
 		PresetInput.Text = "";
-		ResetPresetDropdown();
 	}
 
 	public void LoadPreset(int presetIndex)
@@ -652,19 +674,122 @@ internal partial class EditorManager : Node
 	private void Delete()
 	{
 		string preset = PresetDropdown.GetItemText(PresetDropdown.Selected);
-		string path = "user://presets/" + preset + ".json";
-		if (FileAccess.FileExists(path))
+		if (PresetManager.Instance.RemovePreset(preset))
 		{
-			if (PresetManager.Instance.RemovePreset(preset))
-			{
-				ShowWindow("Success", "Deleted preset " + preset);
-				ResetPresetDropdown();
-			}
-			else
-			{
-				ShowWindow("Error", "Failed to delete preset " + preset + ". See console/logs for more information.");
-			}
+			ShowWindow("Success", "Deleted preset " + preset);
 		}
+		else
+		{
+			ShowWindow("Error", "Failed to delete preset " + preset + ". See console/logs for more information.");
+		}
+	}
+
+	internal void ApplyPlatformPresetButtons()
+	{
+		PresetFolderButton.Visible = !Platform.IsMobile;
+		PresetImportButton.Visible = Platform.Mobile == MobileOs.Android;
+		PresetExportButton.Visible = Platform.Mobile == MobileOs.Android;
+		PresetFilesHelpButton.Visible = Platform.Mobile == MobileOs.IOS;
+	}
+
+	internal void ImportPresetFile(string path)
+	{
+		using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
+		if (file == null)
+		{
+			ShowWindow("Error", "Couldn't open that file. Please try again.");
+			return;
+		}
+		ulong length = file.GetLength();
+		// enforce 1 MiB preset size limit
+		// prevents attempts of importing non-preset JSON files
+		if (length > 1048576)
+		{
+			ShowWindow("Error", "That file is too big to be a preset.");
+			return;
+		}
+		string json = Encoding.UTF8.GetString(file.GetBuffer((long)length));
+		// check for BOM at start of buffer
+		if (json.StartsWith('\uFEFF'))
+			json = json[1..];
+		ImportAndShowResult(json, PresetConflictChoice.Ask);
+	}
+
+	internal void ResolveImportConflict(string json, PresetConflictChoice choice)
+	{
+		ImportAndShowResult(json, choice);
+	}
+
+	private void ImportAndShowResult(string json, PresetConflictChoice choice)
+	{
+		PresetImportResult result = PresetManager.Instance.ImportPresetJson(json, choice);
+		if (result.Success)
+		{
+			PresetDropdown.Selected = PresetDropdown.GetItemIndex(result.Name);
+			ShowWindow("Success", $"Imported the preset \"{result.Name}\".");
+		}
+		else if (result.Error != null)
+			ShowWindow("Error", result.Error);
+		else if (result.NameConflict && choice != PresetConflictChoice.Cancel)
+			ShowImportConflict(json, result.Name);
+	}
+
+	private void ShowImportConflict(string json, string name)
+	{
+		string mod = PresetManager.Instance.GetPresetMod(name);
+		ConfirmationDialog dialog = new()
+		{
+			Title = "Preset Already Exists",
+			DialogText = mod == null
+				? $"A preset named \"{name}\" already exists.\nReplace it, or keep both and import this one under a new name?"
+				: $"A preset named \"{name}\" already exists and comes from the mod\n\"{mod}\", so it can't be replaced.\nImport this one under a new name?",
+			OkButtonText = mod == null ? "Replace" : "Keep Both",
+			Unresizable = true
+		};
+		PresetConflictChoice confirmed = mod == null ? PresetConflictChoice.Replace : PresetConflictChoice.KeepBoth;
+		dialog.Confirmed += () =>
+		{
+			ResolveImportConflict(json, confirmed);
+			dialog.QueueFree();
+		};
+		if (mod == null)
+		{
+			dialog.AddButton("Keep Both", false, "keep_both");
+			dialog.CustomAction += _ =>
+			{
+				dialog.Hide();
+				ResolveImportConflict(json, PresetConflictChoice.KeepBoth);
+				dialog.QueueFree();
+			};
+		}
+		dialog.Canceled += dialog.QueueFree;
+		AddChild(dialog);
+		dialog.PopupCentered();
+		dialog.Show();
+	}
+
+	internal void ExportPresetTo(string path)
+	{
+		string presetName = PresetDropdown.GetItemText(PresetDropdown.Selected);
+		if (!PresetManager.Instance.TryGetPreset(presetName, out BattlePreset preset))
+			return;
+		using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Write);
+		if (file == null || !file.StoreString(PresetManager.ToJson(preset)))
+		{
+			ShowWindow("Error", "Couldn't save the preset there. Try a different folder.");
+			return;
+		}
+		string fileName = ExportedFileName(path);
+		if (fileName != null)
+			ShowWindow("Success", $"Exported \"{presetName}\" as {fileName}.");
+		else
+			ShowWindow("Success", $"Exported \"{presetName}\".\nIf a file with that name was already there, Android may\nhave added a number to the new file's name.");
+	}
+
+	internal static string ExportedFileName(string path)
+	{
+		string name = path.StartsWith("content://") ? Uri.UnescapeDataString(path).Split('/')[^1].Split(':')[^1] : path.GetFile();
+		return name.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? name : null;
 	}
 
 	private void PreResetToDefault()
@@ -793,6 +918,35 @@ internal partial class EditorManager : Node
 		this.ShowNoteDialog(title, message);
 	}
 
+	internal bool ReportSkippedPresets()
+	{
+		IReadOnlyList<string> skipped = PresetManager.Instance.SkippedPresetFiles;
+		if (skipped.Count == 0 || SkippedReportShown)
+			return false;
+		ShowWindow("Some Presets Couldn't Be Loaded", SkippedReportText(skipped));
+		SkippedReportShown = true;
+		return true;
+	}
+
+	internal static string SkippedReportText(IReadOnlyList<string> entries)
+	{
+		string text = "These files in the presets folder were skipped:\n" + string.Join("\n", entries.Take(10).Select(entry => entry.Length > 70 ? entry[..70] + "…" : entry));
+		if (entries.Count > 10)
+			text += $"\n…and {entries.Count - 10} more.";
+		return text;
+	}
+
+	private async void ReportSkippedPresetsAfterStartup()
+	{
+		if (PresetManager.Instance.SkippedPresetFiles.Count == 0)
+			return;
+		// wait two frame loops before attempting to show a popup
+		await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+		await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+		if (IsInsideTree())
+			ReportSkippedPresets();
+	}
+
 	public static EditorManager Instance { get; private set; }
 	
 	[Export] private AudioStreamPlayer BGMPreview;
@@ -842,4 +996,9 @@ internal partial class EditorManager : Node
 	[Export] private Button ImportButton;
 	[Export] private TabContainer StageTabs;
 	[Export] private TabContainer MainTabs;
+	[Export] private Button PresetImportButton;
+	[Export] private Button PresetExportButton;
+	[Export] private Button PresetFilesHelpButton;
+	[Export] private FileDialog PresetImportDialog;
+	[Export] private FileDialog PresetExportDialog;
 }

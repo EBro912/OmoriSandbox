@@ -23,7 +23,7 @@ internal partial class MobileControls : CanvasLayer
 	private const float DPadDeadZone = 12;
 	private const float DPadGap = 4;
 	private static readonly Vector2 PillSize = new(104, 40);
-	private static readonly string[] HitOrder = ["DPad", "Restart", "SpeedUp", "SwitchSides", "Accept", "Back"];
+	private static readonly string[] HitOrder = ["DPad", "Restart", "SpeedUp", "DebugDamage", "SwitchSides", "Accept", "Back"];
 
 	internal static MobileControls Instance { get; private set; }
 	internal bool Overlay { get; private set; }
@@ -32,6 +32,7 @@ internal partial class MobileControls : CanvasLayer
 	[Export] private Control Root;
 	[Export] private Panel Restart;
 	[Export] private Panel SpeedUp;
+	[Export] private Panel DebugDamage;
 	[Export] private Panel SwitchSides;
 	[Export] private Panel Accept;
 	[Export] private Panel Back;
@@ -65,6 +66,7 @@ internal partial class MobileControls : CanvasLayer
 		{
 			["Restart"] = Restart,
 			["SpeedUp"] = SpeedUp,
+			["DebugDamage"] = DebugDamage,
 			["SwitchSides"] = SwitchSides,
 			["Accept"] = Accept,
 			["Back"] = Back,
@@ -162,6 +164,9 @@ internal partial class MobileControls : CanvasLayer
 		SwitchSides.Visible = visible && battle.SwitchSidesAvailable;
 		if (!SwitchSides.Visible)
 			Drop("SwitchSides");
+		DebugDamage.Visible = visible && settings.EnableDebugDamage;
+		if (!DebugDamage.Visible)
+			Drop("DebugDamage");
 		if (hiding)
 			ReleaseAll();
 	}
@@ -186,7 +191,7 @@ internal partial class MobileControls : CanvasLayer
 			return null;
 		foreach (string key in HitOrder)
 		{
-			if ((key != "SwitchSides" || SwitchSides.Visible) && HitRects[key].HasPoint(position))
+			if ((key == "DPad" || Panels[key].Visible) && HitRects[key].HasPoint(position))
 				return key;
 		}
 		return null;
@@ -311,6 +316,7 @@ internal partial class MobileControls : CanvasLayer
 		Place("DPad", DPad, new Rect2(padX, padY, padSize, padSize), padClip);
 		PlaceCells(padSize);
 		Place("SpeedUp", SpeedUp, new Rect2(Centre(rightX0, rightX1, PillSize.X), top + TopGap, PillSize), rightClip);
+		Place("DebugDamage", DebugDamage, new Rect2(Centre(rightX0, rightX1, PillSize.X), top + 2 * TopGap + PillSize.Y, PillSize), rightClip);
 		Place("Accept", Accept, confirm, rightClip);
 		Place("Back", Back, back, rightClip);
 		Place("SwitchSides", SwitchSides, new Rect2(Centre(rightX0, rightX1, PillSize.X), pairY - TopGap - PillSize.Y, PillSize), rightClip);

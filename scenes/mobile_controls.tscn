@@ -35,12 +35,13 @@ border_width_right = 2
 border_width_bottom = 2
 border_color = Color(1, 1, 1, 0.75)
 
-[node name="MobileControls" type="CanvasLayer" unique_id=1320417589 node_paths=PackedStringArray("Root", "Restart", "SpeedUp", "SwitchSides", "Accept", "Back", "DPad", "DPadUp", "DPadDown", "DPadLeft", "DPadRight")]
+[node name="MobileControls" type="CanvasLayer" unique_id=1320417589 node_paths=PackedStringArray("Root", "Restart", "SpeedUp", "DebugDamage", "SwitchSides", "Accept", "Back", "DPad", "DPadUp", "DPadDown", "DPadLeft", "DPadRight")]
 layer = 128
 script = ExtResource("1_mbctl")
 Root = NodePath("Root")
 Restart = NodePath("Root/Restart")
 SpeedUp = NodePath("Root/SpeedUp")
+DebugDamage = NodePath("Root/DebugDamage")
 SwitchSides = NodePath("Root/SwitchSides")
 Accept = NodePath("Root/Accept")
 Back = NodePath("Root/Back")
@@ -103,6 +104,33 @@ theme_override_constants/outline_size = 3
 theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 16
 text = "Hold: Speed up"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DebugDamage" type="Panel" parent="Root" unique_id=2120059242]
+visible = false
+modulate = Color(1, 1, 1, 0.7)
+layout_mode = 0
+offset_left = 853.0
+offset_top = 72.0
+offset_right = 957.0
+offset_bottom = 112.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_pill")
+
+[node name="Label" type="Label" parent="Root/DebugDamage" unique_id=149087156]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_constants/outline_size = 3
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 16
+text = "Hold: Debug dmg"
 horizontal_alignment = 1
 vertical_alignment = 1
 
