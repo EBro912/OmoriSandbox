@@ -17,6 +17,7 @@ internal sealed class OmoriEnemy : Enemy
     public override bool InfoBoxCursorAboveBox => true;
     public override bool BlinksWhenSelected => false;
     public override Vector2 DamageNumberOffset => new(0, -50);
+    public override double HurtDuration => 36 / 60d;
     public override SpriteFrames Animation => ResourceLoader.Load<SpriteFrames>($"res://animations/omori_enemy_{Form}.tres");
     protected override Stats Stats => new(255, 0, 54, 52, 256, 10, 1000);
     protected override string[] EquippedSkills => ["OMEAttack", "OMEHackAway", "OMEStab", "OMERedHands", "OMERedHandAttack", "OMEHairAttack", "OMEMariAttack", "OMEFinalAttack"];
@@ -306,7 +307,7 @@ internal sealed class OmoriEnemy : Enemy
             return;
         if (Phase == 3)
             ChangeBGS("b_omori_02", 0.9f);
-        BattleManager.Instance.ForceCommand(this, BattleManager.Instance.SmoothPartyTarget(LastTargetIndex), Skills[skill]);
+        BattleManager.Instance.ForceCommand(this, BattleManager.Instance.GetPartyMemberTargetOrFirst(LastTargetIndex), Skills[skill]);
         if (Phase is 4 or 5)
         {
             PendingBgs = Phase == 4 ? "b_omori_03" : "b_omori_04";

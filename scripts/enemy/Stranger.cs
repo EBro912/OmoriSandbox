@@ -18,6 +18,7 @@ internal sealed class Stranger : Enemy
     public override Vector2 DamageNumberOffset => new(0, -150);
     public override bool InfoBoxCursorAboveBox => true;
     public override bool BlinksWhenSelected => false;
+    public override double HurtDuration => 160 / 60d;
     public override SpriteFrames Animation => ResourceLoader.Load<SpriteFrames>("res://animations/stranger.tres");
     protected override Stats Stats => new(9999, 9999, 10, 99, 99, 10, 200);
 
@@ -75,7 +76,7 @@ internal sealed class Stranger : Enemy
                 DialogueManager.Instance.QueueMessage(this, $@"{FearPages.SunnyName}...\! I'll trap you down here with me forever.", font: DialogueManager.FontType.Jagged);
                 await DialogueManager.Instance.WaitForDialogue();
                 await Wait.Frames(45);
-                battle.ForceCommand(this, battle.SmoothPartyTarget(LastTargetIndex), Skills["STRShadowBasilAttack"]);
+                battle.ForceCommand(this, battle.GetPartyMemberTargetOrFirst(LastTargetIndex), Skills["STRShadowBasilAttack"]);
                 EndingPending = true;
                 break;
         }
