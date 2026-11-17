@@ -57,7 +57,7 @@ internal partial class EditorManager : Node
 			PresetExportDialog.PopupFileDialog();
 		};
 		PresetExportDialog.FileSelected += ExportPresetTo;
-		PresetFilesHelpButton.Pressed += () => ShowWindow("Presets and the Files App", "To add a preset, open the Files app and go to\nOn My iPhone (or On My iPad) > OmoriSandbox > presets.\nCopy the preset's .json file into that folder,\nthen close the game completely and open it again.\n\nTo share a preset, copy its .json file out of\nthe same folder.");
+		PresetFilesHelpButton.Pressed += () => ShowWindow("Presets and the Files App", "To add a preset, open the Files app and go to\nOn My iPhone (or On My iPad) > OmoriSandbox > presets.\nCopy the preset's .json file into that folder,\nthen return to the game and select Reload Presets.\n\nTo share a preset, copy its .json file out of\nthe same folder.");
 		
 		ReturnButton.Pressed += () =>
 		{
@@ -213,6 +213,7 @@ internal partial class EditorManager : Node
 		SavePresetButton.Pressed += PreSave;
 		LoadPresetButton.Pressed += Load;
 		DeletePresetButton.Pressed += PreDelete;
+		ReloadPresetsButton.Pressed += ReloadPresets;
 
 		ResetButton.Pressed += PreResetToDefault;
 
@@ -613,6 +614,50 @@ internal partial class EditorManager : Node
 		}
 	}
 
+	internal void ReloadPresets()
+	{
+		KeepPresetSelections(PresetManager.Instance.ReloadPresets);
+		SkippedReportShown = false;
+		ReportSkippedPresets();
+	}
+
+	private void KeepPresetSelections(Action rebuild)
+	{
+		string preset = SelectedText(PresetDropdown);
+		string import = SelectedText(ImportPresetDropdown);
+		string title = MainMenuManager.Instance.SelectedTitlePreset;
+		rebuild();
+		Reselect(PresetDropdown, preset);
+		Reselect(ImportPresetDropdown, import);
+		MainMenuManager.Instance.SelectTitlePreset(title);
+	}
+
+	internal void RefreshModLists()
+	{
+		Refill(MenuSkinDropdown, Database.GetAllMenuSkinIds());
+		Refill(WindowSkinDropdown, Database.GetAllWindowSkinIds());
+		BattlebackBGMEditor.RefreshLists();
+		KeepPresetSelections(ResetPresetDropdown);
+	}
+
+	internal static void Refill(OptionButton dropdown, IEnumerable<string> items)
+	{
+		string selected = SelectedText(dropdown);
+		dropdown.Clear();
+		foreach (string item in items)
+			dropdown.AddItem(item);
+		Reselect(dropdown, selected);
+	}
+
+	private static string SelectedText(OptionButton dropdown) =>
+		dropdown.Selected == -1 ? "" : dropdown.GetItemText(dropdown.Selected);
+
+	private static void Reselect(OptionButton dropdown, string text)
+	{
+		if (dropdown.ItemCount > 0)
+			dropdown.Selected = Math.Max(0, dropdown.GetItemIndex(text));
+	}
+
 	private void AddRuleOverrideRow(string key, CheckBox box)
 	{
 		Label label = new()
@@ -1001,4 +1046,5 @@ internal partial class EditorManager : Node
 	[Export] private Button PresetFilesHelpButton;
 	[Export] private FileDialog PresetImportDialog;
 	[Export] private FileDialog PresetExportDialog;
+	[Export] private Button ReloadPresetsButton;
 }

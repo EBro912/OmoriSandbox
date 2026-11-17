@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using Godot;
 using Path = System.IO.Path;
@@ -41,6 +42,11 @@ public static class SandboxExtensions
         return !string.IsNullOrWhiteSpace(path) && !path.Contains("..") && !path.Contains("://") && !Path.IsPathRooted(path);
     }
 
+    internal static bool IsHiddenModEntry(string name)
+    {
+        return name.StartsWith('.') || name == "__MACOSX";
+    }
+
     internal static void ShowNoteDialog(this Node parent, string title, string message)
     {
         AcceptDialog dialog = new()
@@ -52,6 +58,31 @@ public static class SandboxExtensions
         parent.AddChild(dialog);
         dialog.Confirmed += dialog.QueueFree;
         dialog.Canceled += dialog.QueueFree;
+        dialog.PopupCentered();
+        dialog.Show();
+    }
+
+    internal static void ShowChoiceDialog(this Node parent, string title, string message, string okText, string cancelText, Action ok, Action cancel)
+    {
+        ConfirmationDialog dialog = new()
+        {
+            Title = title,
+            DialogText = message,
+            OkButtonText = okText,
+            CancelButtonText = cancelText,
+            Unresizable = true
+        };
+        parent.AddChild(dialog);
+        dialog.Confirmed += () =>
+        {
+            ok?.Invoke();
+            dialog.QueueFree();
+        };
+        dialog.Canceled += () =>
+        {
+            cancel?.Invoke();
+            dialog.QueueFree();
+        };
         dialog.PopupCentered();
         dialog.Show();
     }

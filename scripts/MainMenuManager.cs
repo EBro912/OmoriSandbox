@@ -1,5 +1,8 @@
+using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Godot;
 using OmoriSandbox.Animation;
 using OmoriSandbox.Extensions;
@@ -40,6 +43,8 @@ internal partial class MainMenuManager : Node
 
 	private void TrackInputDevice(InputEvent @event)
 	{
+		if (@event is InputEventKey or InputEventJoypadButton or InputEventJoypadMotion or InputEventMouseButton or InputEventScreenTouch)
+			ModListScroll.FollowFocus = @event is not (InputEventMouseButton or InputEventScreenTouch);
 		switch (@event)
 		{
 			case InputEventJoypadButton { Pressed: true }:
@@ -79,6 +84,12 @@ internal partial class MainMenuManager : Node
 
 	public override void _Input(InputEvent @event)
 	{
+		if (ModDetailsView.IsVisibleInTree() && (@event.IsActionPressed("ui_up") || @event.IsActionPressed("ui_down")))
+		{
+			ModDetailsScroll.ScrollVertical += (@event.IsActionPressed("ui_down") ? 3 : -3) * (ModDetailsText.GetLineHeight() + ModDetailsText.GetThemeConstant("line_spacing"));
+			GetViewport().SetInputAsHandled();
+			return;
+		}
 		if (!MainMenu.Visible || KeybindButton.IsCapturing || !ControllerBinding.IsController(@event) ||
 		    !(@event is InputEventJoypadButton { Pressed: true } ||
 		      @event is InputEventJoypadMotion motion && Mathf.Abs(motion.AxisValue) >= 0.75f))
@@ -86,7 +97,7 @@ internal partial class MainMenuManager : Node
 		if (GetViewport().GuiGetFocusOwner() is { } focus && focus.IsVisibleInTree())
 			return;
 		Control first = Settings.Visible ? Settings.GetNode<Button>("BackButton") :
-			CreditsPanel.Visible ? CreditsBackButton : PlayButton.Visible ? PlayButton : LoadExistingButton;
+			CreditsPanel.Visible ? CreditsBackButton : ModListParent.Visible ? ModsMenuBack : PlayButton.Visible ? PlayButton : LoadExistingButton;
 		first.GrabFocus();
 		GetViewport().SetInputAsHandled();
 	}
@@ -103,7 +114,9 @@ internal partial class MainMenuManager : Node
 
 	private bool TitleBack()
 	{
-		if (Settings.Visible)
+		if (ModListParent.Visible)
+			ModsMenuBack.EmitSignal(BaseButton.SignalName.Pressed);
+		else if (Settings.Visible)
 			Settings.Close();
 		else if (CreditsPanel.Visible)
 			CreditsBackButton.EmitSignal(BaseButton.SignalName.Pressed);
@@ -144,7 +157,7 @@ internal partial class MainMenuManager : Node
 		PlayButton.GrabFocus(hideFocus: !UsingController);
 		if (Platform.IsMobile)
 			SetQuitButtonBack(false);
-		ModFolderButton.Visible = !Platform.IsMobile;
+		ApplyModFolderButtonMode();
 		Settings.VisibilityChanged += () =>
 		{
 			if (!Settings.Visible && !CreditsPanel.Visible)
@@ -259,6 +272,16 @@ internal partial class MainMenuManager : Node
 
 		ModFolderButton.Pressed += () =>
 		{
+			if (Platform.Mobile == MobileOs.IOS)
+			{
+				ShowModDetails("Adding Mods", "1. Open the Files app and go to On My iPhone (or On My iPad) > OmoriSandbox > mods.\n2. Copy the mod's .zip, or its folder, into mods. A folder's files must be directly inside it: mods/MyMod/mod.json.\n3. Return to OmoriSandbox. The mod loads while the title screen is showing.\n\nTo remove or update a mod, delete its folder from mods in the Files app, then close OmoriSandbox completely and open it again.\nC# mods (folders with .dll files) aren't supported on mobile.");
+				return;
+			}
+			if (Platform.Mobile == MobileOs.Android)
+			{
+				ModZipDialog.PopupFileDialog();
+				return;
+			}
 			Error error = OS.ShellOpen(ProjectSettings.GlobalizePath("user://mods"));
 			if (error != Error.Ok)
 			{
@@ -266,19 +289,16 @@ internal partial class MainMenuManager : Node
 			}
 		};
 
-		ShowModsButton.Pressed += () =>
+		ModsMenuBack.Pressed += () =>
 		{
-			if (ShowModsButton.Text == "View Mods")
-			{
-				ModListParent.Visible = true;
-				ShowModsButton.Text = "Hide Mods";
-			}
+			if (ModDetailsView.Visible)
+				ReturnToModList();
 			else
-			{
-				ModListParent.Visible = false;
-				ShowModsButton.Text = "View Mods";
-			}
+				CloseModsMenu();
 		};
+		ModZipDialog.FileSelected += path => WithImportNote(() => ImportModZip(path));
+
+		ShowModsButton.Pressed += OpenModsMenu;
 
 		GithubButton.Pressed += () =>
 		{
@@ -298,6 +318,8 @@ internal partial class MainMenuManager : Node
 			SettingsMenuManager.Instance.LastSelectedPreset = TitlePresetDropdown.GetItemText((int)index);
 			SettingsMenuManager.Instance.SaveSettings();
 		};
+
+		TitleReloadPresetsButton.Pressed += () => EditorManager.Instance.ReloadPresets();
 	}
 
 	// re-selects the preset remembered in the settings
@@ -316,11 +338,83 @@ internal partial class MainMenuManager : Node
 		UpdateStageSelectorVisiblity(index);
 	}
 
+	internal bool IsTitleShowing => MainMenu.Visible;
+
+	internal string SelectedTitlePreset => TitlePresetDropdown.Selected == -1 ? "" : TitlePresetDropdown.GetItemText(TitlePresetDropdown.Selected);
+
+	internal void SelectTitlePreset(string name)
+	{
+		if (TitlePresetDropdown.ItemCount == 0)
+		{
+			StageSelectorParent.Visible = false;
+			return;
+		}
+		int index = Mathf.Max(0, TitlePresetDropdown.GetItemIndex(name));
+		TitlePresetDropdown.Selected = index;
+		UpdateStageSelectorVisiblity(index, StageSelectorParent.Visible && TitlePresetDropdown.GetItemText(index) == StageSelectorPreset);
+	}
+
 	private void SetTitleExtrasVisible(bool visible)
 	{
 		ModsLoaded.Visible = visible;
 		ShowModsButton.Visible = visible;
-		ModListParent.Visible = visible && ShowModsButton.Text == "Hide Mods";
+	}
+
+	private void OpenModsMenu()
+	{
+		MainControls.Visible = false;
+		Logo.Visible = false;
+		OmoriFace.Visible = false;
+		SetTitleExtrasVisible(false);
+		CreditsButton.GetParent<Control>().Visible = false;
+		ShowModList();
+		ModListParent.Visible = true;
+		FocusModsMenu();
+	}
+
+	private void CloseModsMenu()
+	{
+		ModListParent.Visible = false;
+		MainControls.Visible = true;
+		Logo.Visible = true;
+		OmoriFace.Visible = true;
+		SetTitleExtrasVisible(true);
+		CreditsButton.GetParent<Control>().Visible = true;
+		ShowModsButton.GrabFocus(hideFocus: !UsingController);
+	}
+
+	private void ShowModList()
+	{
+		SetModsMenuStatus("");
+		ModDetailsView.Visible = false;
+		ModListView.Visible = true;
+	}
+
+	private void ReturnToModList()
+	{
+		ShowModList();
+		if (IsInstanceValid(ModListFocus) && ModListFocus.IsVisibleInTree())
+			ModListFocus.GrabFocus(hideFocus: !UsingController);
+		else
+			FocusModsMenu();
+	}
+
+	private void FocusModsMenu()
+	{
+		ModListEntry first = ModList.GetChildren().OfType<ModListEntry>().FirstOrDefault(entry => entry.Visible);
+		if (first != null)
+			first.FocusRow(!UsingController);
+		else
+			ModFolderButton.GrabFocus(hideFocus: !UsingController);
+	}
+
+	private void SetModsMenuStatus(string text, Color? color = null)
+	{
+		ModsMenuStatus.Text = text;
+		if (color is { } value)
+			ModsMenuStatus.AddThemeColorOverride("font_color", value);
+		else
+			ModsMenuStatus.RemoveThemeColorOverride("font_color");
 	}
 
 	private void EnterEditor()
@@ -330,20 +424,205 @@ internal partial class MainMenuManager : Node
 		Editor.Visible = true;
 	}
 
-	public void AddModListEntry(ModMetadata data, Texture2D icon = null, bool hasErrors = false)
+	internal ModListEntry AddModListEntry(string key, ModMetadata data, Texture2D icon, ModLoadReport report)
 	{
-		ModListEntry entry = ModListEntry.Instantiate<ModListEntry>();
+		ModListEntry entry = NewModListEntry(key);
 		entry.SetData(data);
 		if (icon != null)
 			entry.SetIcon(icon);
-		if (hasErrors)
+		if (report.HasErrors)
 			entry.MarkErrors();
-		ModListParent.GetChild(1).GetChild(0).AddChild(entry);
+		entry.Details = report.Details();
+		entry.DetailsPressed += () => ShowModDetails($"{data.Name} v{data.Version}", entry.Details, entry.StatusColor);
+		entry.RemovePressed += () => ConfirmRemove(entry, data.Name);
+		return entry;
+	}
+
+	internal ModListEntry AddFailedModEntry(string key, string title, string reason, string author = null)
+	{
+		ModListEntry entry = NewModListEntry(key);
+		entry.MarkFailed(title, reason, author);
+		entry.DetailsPressed += () => ShowModDetails(title, reason, entry.StatusColor);
+		entry.RemovePressed += () => ConfirmRemove(entry, key);
+		return entry;
+	}
+
+	internal void ShowModDetails(string title, string text, Color? color = null)
+	{
+		if (!ModListParent.Visible)
+			OpenModsMenu();
+		if (ModListView.Visible)
+			ModListFocus = GetViewport().GuiGetFocusOwner();
+		SetModsMenuStatus(title, color);
+		ModDetailsText.Text = text;
+		ModDetailsScroll.ScrollVertical = 0;
+		ModListView.Visible = false;
+		ModDetailsView.Visible = true;
+		ModsMenuBack.GrabFocus(hideFocus: !UsingController);
+	}
+
+	internal void ApplyModFolderButtonMode()
+	{
+		ModFolderButton.Text = Platform.Mobile switch
+		{
+			MobileOs.IOS => "How to Add Mods",
+			MobileOs.Android => "Import Mod (.zip)",
+			_ => "Open Mods Folder"
+		};
+	}
+
+	internal void ImportModZip(string path)
+	{
+		string error = ModArchive.CopyToStaging(path, StagedZip, ModArchiveLimits.Current.MaxArchiveBytes);
+		ModArchiveInfo info = error == null ? ModArchive.Inspect(StagedZip, ModArchiveLimits.Current) : null;
+		if (error != null || !info.Success)
+		{
+			DirAccess.RemoveAbsolute(StagedZip);
+			ShowImportError(error ?? info.Error);
+			return;
+		}
+		string id = info.Metadata.Id;
+		string zipName = (info.TopFolder ?? Regex.Replace(Regex.Replace(id, "[^A-Za-z0-9 _.-]", "_"), "^\\.", "_")) + ".zip";
+		string folderName = ModInstaller.FolderNameFor(info, zipName);
+		string installed = ModInstaller.Default.FindInstalledDir(id);
+		string loadedFrom = ModManager.Instance.LoadedFolderOf(id);
+		if (folderName != installed && DirAccess.DirExistsAbsolute($"user://mods/{folderName}"))
+		{
+			DirAccess.RemoveAbsolute(StagedZip);
+			ShowImportError(ModInstaller.NameTaken(folderName));
+			return;
+		}
+		if (installed != null)
+		{
+			this.ShowChoiceDialog("Mod Already Installed", $"{DialogName(info.Metadata.Name)} is already installed.\nReplace it with v{info.Metadata.Version}?",
+				"Replace", "Keep Existing", () => WithImportNote(() => InstallModZip(info, zipName, installed, loadedFrom)), () => DirAccess.RemoveAbsolute(StagedZip));
+			return;
+		}
+		InstallModZip(info, zipName, null, loadedFrom);
+	}
+
+	private void ShowImportError(string reason) => ShowModDetails("Couldn't Import Mod", reason, Colors.OrangeRed);
+
+	private async void WithImportNote(Action work)
+	{
+		SetModsMenuStatus("Importing...");
+		// give enough frames for the status to appear
+		for (int i = 0; i < 3; i++)
+			await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+		work();
+		if (ModsMenuStatus.Text == "Importing...")
+			SetModsMenuStatus("");
+	}
+
+	private void InstallModZip(ModArchiveInfo info, string zipName, string installed, string loadedFrom)
+	{
+		try
+		{
+			File.Move(ProjectSettings.GlobalizePath(StagedZip), ProjectSettings.GlobalizePath($"user://mods/{zipName}"), true);
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+		{
+			DirAccess.RemoveAbsolute(StagedZip);
+			ShowImportError($"Couldn't install: {ex.Message}");
+			return;
+		}
+		string name = DialogName(info.Metadata.Name);
+		ZipResult result = ModInstaller.Default.InstallZip(zipName, ModArchiveLimits.Current, installed);
+		RemoveModEntry(zipName);
+		if (result.Outcome != ZipOutcome.Installed)
+		{
+			DirAccess.RemoveAbsolute($"user://mods/{zipName}");
+			ShowImportError(result.Reason);
+			return;
+		}
+		if (loadedFrom != null)
+		{
+			ModManager.Instance.SetTried(result.FolderName, true);
+			FindModEntry(loadedFrom)?.MarkPending("Updates when you reopen the game");
+			this.ShowNoteDialog("Mod Imported", $"{name} v{info.Metadata.Version} will replace the installed\nversion when you reopen the game.");
+			return;
+		}
+		if (installed != null)
+		{
+			RemoveModEntry(installed);
+			ModManager.Instance.SetTried(installed, false);
+		}
+		ModManager.Instance.SetTried(result.FolderName, false);
+		ModManager.Instance.LoadNewMods();
+		SettingsMenuManager.Instance.PopulateTitleMusic();
+		EditorManager.Instance.RefreshModLists();
+		if (ModManager.Instance.IsLoaded(info.Metadata.Id))
+			this.ShowNoteDialog("Mod Imported", $"{name} v{info.Metadata.Version} is ready to use.");
+		else
+			ShowImportError(FindModEntry(result.FolderName)?.Details);
+	}
+
+	private void ConfirmRemove(ModListEntry entry, string name)
+	{
+		string note = entry.IsFailed ? "" : "\nIt will be removed when you reopen the game.";
+		this.ShowChoiceDialog("Remove Mod", $"Remove {DialogName(name)}?{note}", "Remove", "Cancel", () => RemoveMod(entry), null);
+	}
+
+	private void RemoveMod(ModListEntry entry)
+	{
+		string key = entry.Key;
+		bool zip = entry.IsFailed && key.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
+		string error = zip ? ModInstaller.Default.RemoveZip(key) : ModInstaller.Default.RemoveFolder(key);
+		if (error != null)
+		{
+			ShowModDetails("Couldn't Remove Mod", error, Colors.OrangeRed);
+			return;
+		}
+		if (!entry.IsFailed)
+		{
+			entry.MarkPending("Removed when you reopen the game");
+			return;
+		}
+		RemoveModEntry(key);
+		if (!zip)
+			ModManager.Instance.SetTried(key, false);
+	}
+
+	private static string DialogName(string name) => name.Length > 40 ? name[..40] + "…" : name;
+
+	internal ModListEntry FindModEntry(string key)
+	{
+		return ModList.GetChildren().OfType<ModListEntry>().FirstOrDefault(entry => entry.Key == key);
+	}
+
+	internal void RemoveModEntry(string key)
+	{
+		ModListEntry entry = FindModEntry(key);
+		if (entry == null)
+			return;
+		if (UsingController && GetViewport().GuiGetFocusOwner() is { } focus && entry.IsAncestorOf(focus))
+		{
+			int index = entry.GetIndex();
+			if (index + 1 < ModList.GetChildCount())
+				ModList.GetChild<ModListEntry>(index + 1).FocusRow(false);
+			else if (index > 0)
+				ModList.GetChild<ModListEntry>(index - 1).FocusRow(false);
+			else
+				ModFolderButton.GrabFocus();
+		}
+		entry.GetParent().RemoveChild(entry);
+		entry.QueueFree();
+	}
+
+	private ModListEntry NewModListEntry(string key)
+	{
+		RemoveModEntry(key);
+		ModListEntry entry = ModListEntry.Instantiate<ModListEntry>();
+		entry.Key = key;
+		ModList.AddChild(entry);
+		entry.ShowRemove(Platform.Mobile == MobileOs.Android && key != "custom");
+		return entry;
 	}
 
 	public void UpdateModsLoaded(int count, int total)
 	{
 		ModsLoaded.Text = $"{count} mod{(count != 1 ? "s" : "")} loaded ({total} installed)";
+		ModsMenuCount.Text = ModsLoaded.Text;
 	}
 
 	public void ClearPresetDropdown()
@@ -388,16 +667,18 @@ internal partial class MainMenuManager : Node
 		QuitButton.Visible = back || !Platform.IsMobile;
 	}
 
-	private void UpdateStageSelectorVisiblity(int index)
+	private void UpdateStageSelectorVisiblity(int index, bool keepStage = false)
 	{
 		string selected = TitlePresetDropdown.GetItemText(index);
+		StageSelectorPreset = selected;
 		if (PresetManager.Instance.TryGetPreset(selected, out BattlePreset preset))
 		{
 			if (preset.Type is GameModeType.BossRush)
 			{
 				StageSelectorParent.Visible = true;
 				StageSelectorSpinBox.MaxValue = preset.Stages.Count - 1;
-				StageSelectorSpinBox.Value = 0;
+				if (!keepStage)
+					StageSelectorSpinBox.Value = 0;
 			}
 			else
 			{
@@ -408,6 +689,9 @@ internal partial class MainMenuManager : Node
 
 	public static MainMenuManager Instance;
 	public string LastLoadedPreset = "";
+	private string StageSelectorPreset;
+	private Control ModListFocus;
+	private const string StagedZip = "user://mods/" + ModInstaller.Importing;
 
 	[Export] private Label VersionLabel;
 	[Export] private TextureRect Logo;
@@ -437,4 +721,15 @@ internal partial class MainMenuManager : Node
 	[Export] private OptionButton TitlePresetDropdown;
 	[Export] private HBoxContainer StageSelectorParent;
 	[Export] private SpinBox StageSelectorSpinBox;
+	[Export] private Label ModsMenuStatus;
+	[Export] private Label ModsMenuCount;
+	[Export] private VBoxContainer ModList;
+	[Export] private ScrollContainer ModListScroll;
+	[Export] private Control ModListView;
+	[Export] private Control ModDetailsView;
+	[Export] private ScrollContainer ModDetailsScroll;
+	[Export] private Label ModDetailsText;
+	[Export] private Button ModsMenuBack;
+	[Export] private FileDialog ModZipDialog;
+	[Export] private Button TitleReloadPresetsButton;
 }

@@ -40,6 +40,11 @@ internal sealed class ModLoadReport
 
 	public void PrintSummary()
 	{
+		GD.Print(Details());
+	}
+
+	internal string Details()
+	{
 		StringBuilder sb = new();
 		sb.AppendLine($"--- Mod \"{ModName} (v{ModVersion})\" ---");
 		sb.AppendLine($"  Loaded: {Loaded} assets | Skipped: {Skipped} assets");
@@ -58,6 +63,6 @@ internal sealed class ModLoadReport
 				sb.AppendLine($"    {warning}");
 		}
 
-		GD.Print(sb.ToString().TrimEnd());
+		return sb.ToString().TrimEnd();
 	}
 }

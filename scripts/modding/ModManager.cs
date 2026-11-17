@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -24,6 +25,14 @@ internal partial class ModManager : Node
 	private readonly List<ModMetadata> LoadedMods = [];
 	private readonly List<Mod> ModNodes = [];
 	private readonly HashSet<Mod> ProcessDisabled = [];
+	private readonly Dictionary<string, string> LoadedFolders = [];
+	private readonly HashSet<string> TriedFolders = [];
+	private readonly Dictionary<string, (long Size, DateTime Modified)> SeenZips = [];
+	private int ModsProcessed;
+	private int ModsTotal;
+	private bool LiveCheck;
+
+	internal double LiveCheckInterval = 1.0;
 
 	/// <summary>
 	/// The name of the mod currently being loaded, or null outside mod loading.
@@ -35,7 +44,8 @@ internal partial class ModManager : Node
 	public override void _Ready()
 	{
 		Instance = this;
-		
+		MobileManager.Resumed += RequestLiveCheck;
+
 #if !GODOT_MOBILE
 		AppDomain.CurrentDomain.AssemblyResolve += ResolveFromGameContext;
 		ExposeUnwindSymbols();
@@ -93,6 +103,7 @@ internal partial class ModManager : Node
 
 	public override void _ExitTree()
 	{
+		MobileManager.Resumed -= RequestLiveCheck;
 		foreach (Mod node in ModNodes)
 		{
 			try
@@ -167,48 +178,189 @@ internal partial class ModManager : Node
 	public void LoadMods()
 	{
 		GD.Print("Beginning mod loading...");
-		int processed = 0;
-		int total = 0;
 		Stopwatch sw = Stopwatch.StartNew();
 
-		foreach (string dirName in DirAccess.GetDirectoriesAt("user://mods"))
+		ModInstaller.Default.CleanUp();
+		LoadNewMods();
+
+		sw.Stop();
+		GD.Print($"Loaded {ModsProcessed}/{ModsTotal} mods in {sw.ElapsedMilliseconds}ms");
+	}
+
+	internal int LoadNewMods()
+	{
+		LookAtZips(NewZips());
+		int loaded = 0;
+		foreach (string dirName in NewModFolders())
 		{
-			if (FileAccess.FileExists($"user://mods/{dirName}/mod.json"))
-				total++;
+			if (TryLoadMod(dirName))
+				loaded++;
+		}
+		MainMenuManager.Instance.UpdateModsLoaded(ModsProcessed, ModsTotal);
+		return loaded;
+	}
+
+	internal void RequestLiveCheck()
+	{
+		if (!Platform.IsMobile || LiveCheck)
+			return;
+		LiveCheck = true;
+		RunLiveCheck();
+	}
+
+	private async void RunLiveCheck()
+	{
+		try
+		{
+			List<(string Name, long Size)> last = null;
+			while (IsInsideTree())
+			{
+				if (MainMenuManager.Instance.IsTitleShowing)
+				{
+					List<(string Name, long Size)> look = LookForNewMods();
+					if (look is { Count: 0 })
+						return;
+					if (look != null && last != null && look.SequenceEqual(last))
+					{
+						if (LoadNewMods() > 0)
+						{
+							SettingsMenuManager.Instance.PopulateTitleMusic();
+							EditorManager.Instance.RefreshModLists();
+						}
+						return;
+					}
+					last = look;
+				}
+				else
+					last = null;
+				ulong due = Time.GetTicksMsec() + (ulong)(LiveCheckInterval * 1000);
+				for (ulong now = Time.GetTicksMsec(); now < due; now = Time.GetTicksMsec())
+					await ToSignal(GetTree().CreateTimer((due - now) / 1000.0), SceneTreeTimer.SignalName.Timeout);
+			}
+		}
+		finally
+		{
+			LiveCheck = false;
+		}
+	}
+
+	private List<(string Name, long Size)> LookForNewMods()
+	{
+		try
+		{
+			return NewZips().Select(x => (x, ZipStamp(x).Size))
+				.Concat(NewModFolders().Select(x => (x, FolderSize(x))))
+				.ToList();
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+		{
+			return null;
+		}
+	}
+
+	internal void SetTried(string dirName, bool tried)
+	{
+		if (tried)
+			TriedFolders.Add(dirName);
+		else
+			TriedFolders.Remove(dirName);
+	}
+
+	internal string LoadedFolderOf(string id) => LoadedFolders.GetValueOrDefault(id);
+
+	private bool IsNewModFolder(string dirName) => !SandboxExtensions.IsHiddenModEntry(dirName) && !TriedFolders.Contains(dirName);
+
+	private string[] NewModFolders() => DirAccess.GetDirectoriesAt("user://mods").Where(IsNewModFolder).ToArray();
+
+	private string[] NewZips() =>
+		ModInstaller.Default.ZipNames().Where(x => !SeenZips.TryGetValue(x, out var stamp) || stamp != ZipStamp(x)).ToArray();
+
+	private static (long Size, DateTime Modified) ZipStamp(string zipName)
+	{
+		FileInfo info = new(ProjectSettings.GlobalizePath($"user://mods/{zipName}"));
+		return info.Exists ? (info.Length, info.LastWriteTimeUtc) : default;
+	}
+
+	private static long FolderSize(string dirName) =>
+		new DirectoryInfo(ProjectSettings.GlobalizePath($"user://mods/{dirName}")).EnumerateFiles("*", SearchOption.AllDirectories).Sum(x => x.Length);
+
+	private bool TryLoadMod(string dirName)
+	{
+		TriedFolders.Add(dirName);
+		if (FileAccess.FileExists($"user://mods/{dirName}/mod.json"))
+			ModsTotal++;
+		try
+		{
+			if (!LoadMod(dirName))
+				return false;
+			ModsProcessed++;
+			return true;
+		}
+		catch (Exception ex)
+		{
+			GD.PushError($"Mod \"{dirName}\" failed to load: {ex}");
+			MainMenuManager.Instance.AddFailedModEntry(dirName, dirName, $"Failed to load: {ex.Message}");
+			return false;
+		}
+		finally
+		{
+			CurrentModName = null;
+			CurrentModId = null;
+		}
+	}
+
+	private void LookAtZips(IEnumerable<string> zipNames)
+	{
+		foreach (string zipName in zipNames)
+		{
 			try
 			{
-				if (LoadMod(dirName))
-					processed++;
+				SeenZips[zipName] = ZipStamp(zipName);
+				ZipResult result = ModInstaller.Default.InstallZip(zipName, ModArchiveLimits.Current);
+				if (result.Outcome is ZipOutcome.Rejected or ZipOutcome.NameTaken)
+					MainMenuManager.Instance.AddFailedModEntry(zipName, zipName, result.Reason);
+				else if (result.Outcome is ZipOutcome.Installed)
+				{
+					SeenZips.Remove(zipName);
+					MainMenuManager.Instance.RemoveModEntry(zipName);
+				}
 			}
 			catch (Exception ex)
 			{
-				GD.PushError($"Mod \"{dirName}\" failed to load: {ex}");
-			}
-			finally
-			{
-				CurrentModName = null;
-				CurrentModId = null;
+				GD.PushError($"Mod zip \"{zipName}\" failed to install: {ex}");
+				MainMenuManager.Instance.AddFailedModEntry(zipName, zipName, $"Couldn't install: {ex.Message}");
 			}
 		}
-
-		sw.Stop();
-		GD.Print($"Loaded {processed}/{total} mods in {sw.ElapsedMilliseconds}ms");
-		MainMenuManager.Instance.UpdateModsLoaded(processed, total);
 	}
 
 	internal bool IsLoaded(string id) => !string.IsNullOrEmpty(id) && LoadedMods.Any(x => x.Id == id);
+
+	private static string[] VisibleFilesAt(string path) =>
+		DirAccess.GetFilesAt(path).Where(x => !SandboxExtensions.IsHiddenModEntry(x)).ToArray();
+
+	private static string[] VisibleDirectoriesAt(string path) =>
+		DirAccess.GetDirectoriesAt(path).Where(x => !SandboxExtensions.IsHiddenModEntry(x)).ToArray();
+
+	private static bool ContainsDll(string dir)
+	{
+		return VisibleFilesAt(dir).Any(x => x.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)) ||
+		       VisibleDirectoriesAt(dir).Any(x => ContainsDll($"{dir}/{x}"));
+	}
 
 	private bool LoadMod(string dirName)
 	{
 		if (!FileAccess.FileExists($"user://mods/{dirName}/mod.json"))
 		{
 			GD.PushWarning($"Missing mod.json in {dirName}, skipping!");
+			MainMenuManager.Instance.AddFailedModEntry(dirName, dirName,
+				"No mod.json in this folder. A mod's files must be directly inside its folder: mods/MyMod/mod.json.");
 			return false;
 		}
 		using FileAccess access = FileAccess.Open($"user://mods/{dirName}/mod.json", FileAccess.ModeFlags.Read);
 		if (access == null)
 		{
 			GD.PushError($"Failed to open mod.json from {dirName}");
+			MainMenuManager.Instance.AddFailedModEntry(dirName, dirName, "Couldn't open mod.json.");
 			return false;
 		}
 		ModMetadata metadata;
@@ -218,17 +370,27 @@ internal partial class ModManager : Node
 			if (!metadata.Validate(out string validationError))
 			{
 				GD.PushError($"Invalid mod.json in {dirName}: {validationError}");
+				MainMenuManager.Instance.AddFailedModEntry(dirName, dirName, $"Invalid mod.json: {validationError}");
 				return false;
 			}
 			if (LoadedMods.Any(x => x.Id == metadata.Id))
 			{
 				GD.PushWarning($"Mod {metadata.Id} is already loaded, skipping!");
+				MainMenuManager.Instance.AddFailedModEntry(dirName, metadata.Name, $"Another mod with the id '{metadata.Id}' is already loaded.", metadata.Author);
 				return false;
 			}
 		}
 		catch
 		{
 			GD.PushError($"Failed to read mod.json from mod {dirName}");
+			MainMenuManager.Instance.AddFailedModEntry(dirName, dirName, "Couldn't read mod.json: it isn't valid JSON.");
+			return false;
+		}
+
+		if (Platform.IsMobile && ContainsDll("user://mods/" + dirName))
+		{
+			GD.PushError($"Mod {metadata.Name} contains C# code (.dll), which isn't supported on mobile, skipping!");
+			MainMenuManager.Instance.AddFailedModEntry(dirName, metadata.Name, "C# mods aren't supported on mobile.", metadata.Author);
 			return false;
 		}
 
@@ -240,6 +402,7 @@ internal partial class ModManager : Node
 		{
 			CurrentModName = null;
 			CurrentModId = null;
+			MainMenuManager.Instance.AddFailedModEntry(dirName, metadata.Name, "Couldn't load this mod's code. See the log for details.", metadata.Author);
 			return false;
 		}
 		
@@ -255,7 +418,7 @@ internal partial class ModManager : Node
 			}
 		}
 
-		foreach (string modDir in DirAccess.GetDirectoriesAt("user://mods/" + dirName))
+		foreach (string modDir in VisibleDirectoriesAt("user://mods/" + dirName))
 		{
 			switch (modDir.ToLower())
 			{
@@ -292,15 +455,16 @@ internal partial class ModManager : Node
 		CurrentModName = null;
 		CurrentModId = null;
 		report.PrintSummary();
-		MainMenuManager.Instance.AddModListEntry(metadata, icon, report.HasErrors);
+		MainMenuManager.Instance.AddModListEntry(dirName, metadata, icon, report);
 		LoadedMods.Add(metadata);
+		LoadedFolders[metadata.Id] = dirName;
 		return true;
 	}
 
 #if !GODOT_MOBILE
 	private bool LoadModAssemblies(string dirName, ModMetadata metadata)
 	{
-		string[] dlls = DirAccess.GetFilesAt("user://mods/" + dirName)
+		string[] dlls = VisibleFilesAt("user://mods/" + dirName)
 			.Where(x => x.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)).ToArray();
 		if (dlls.Length == 0)
 			return true;
@@ -380,21 +544,13 @@ internal partial class ModManager : Node
 		return true;
 	}
 #else
-	private bool LoadModAssemblies(string dirName, ModMetadata metadata)
-	{
-		if (!DirAccess.GetFilesAt("user://mods/" + dirName)
-			    .Any(x => x.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)))
-			return true;
-
-		GD.PushError($"Mod {metadata.Name} contains C# code (.dll), which isn't supported on mobile, skipping!");
-		return false;
-	}
+	private bool LoadModAssemblies(string dirName, ModMetadata metadata) => true;
 #endif
 
 	private void LoadPresets(string root, string dir, ModLoadReport report)
 	{
 		string path = $"user://mods/{root}/{dir}";
-		foreach (string preset in DirAccess.GetFilesAt(path))
+		foreach (string preset in VisibleFilesAt(path))
 		{
 			if (!preset.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
 			{
@@ -410,11 +566,11 @@ internal partial class ModManager : Node
 	private void LoadActors(string root, string dir, ModLoadReport report)
 	{
 		string path = $"user://mods/{root}/{dir}";
-		foreach (string actor in DirAccess.GetDirectoriesAt(path))
+		foreach (string actor in VisibleDirectoriesAt(path))
 		{
 			try
 			{
-				string[] files = DirAccess.GetFilesAt($"{path}/{actor}");
+				string[] files = VisibleFilesAt($"{path}/{actor}");
 				string json = files.FirstOrDefault(x => x.EndsWith(".json", StringComparison.OrdinalIgnoreCase));
 				if (json == null)
 				{
@@ -485,11 +641,11 @@ internal partial class ModManager : Node
 	private void LoadEnemies(string root, string dir, ModLoadReport report)
 	{
 		string path = $"user://mods/{root}/{dir}";
-		foreach (string enemy in DirAccess.GetDirectoriesAt(path))
+		foreach (string enemy in VisibleDirectoriesAt(path))
 		{
 			try
 			{
-				string[] files = DirAccess.GetFilesAt($"{path}/{enemy}");
+				string[] files = VisibleFilesAt($"{path}/{enemy}");
 				string json = files.FirstOrDefault(x => x.EndsWith(".json", StringComparison.OrdinalIgnoreCase));
 				if (json == null)
 				{
@@ -561,7 +717,7 @@ internal partial class ModManager : Node
 	private void LoadBGM(string root, string dir, ModLoadReport report)
 	{
 		string path = $"user://mods/{root}/{dir}";
-		foreach (string file in DirAccess.GetFilesAt(path))
+		foreach (string file in VisibleFilesAt(path))
 		{
 			if (file.EndsWith(".ogg", StringComparison.OrdinalIgnoreCase))
 			{
@@ -581,7 +737,7 @@ internal partial class ModManager : Node
 	private void LoadSFX(string root, string dir, ModLoadReport report)
 	{
 		string path = $"user://mods/{root}/{dir}";
-		foreach (string file in DirAccess.GetFilesAt(path))
+		foreach (string file in VisibleFilesAt(path))
 		{
 			if (file.EndsWith(".ogg", StringComparison.OrdinalIgnoreCase))
 			{
@@ -601,7 +757,7 @@ internal partial class ModManager : Node
 	private void LoadBattlebacks(string root, string dir, ModLoadReport report)
 	{
 		string path = $"user://mods/{root}/{dir}";
-		foreach (string file in DirAccess.GetFilesAt(path))
+		foreach (string file in VisibleFilesAt(path))
 		{
 			try
 			{
@@ -656,7 +812,7 @@ internal partial class ModManager : Node
 	private static void LoadImages(string root, string dir, string category, ModLoadReport report, Func<string, Texture2D, string> register)
 	{
 		string path = $"user://mods/{root}/{dir}";
-		foreach (string file in DirAccess.GetFilesAt(path))
+		foreach (string file in VisibleFilesAt(path))
 		{
 			if (!file.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
 				continue;

@@ -25,7 +25,7 @@
 
 [node name="MainMenu" type="CanvasLayer" unique_id=1040890594]
 
-[node name="MainMenuManager" type="Node" parent="." unique_id=593666081 node_paths=PackedStringArray("VersionLabel", "Logo", "OmoriFace", "ModListParent", "ShowModsButton", "MainMenu", "Editor", "PlayButton", "ConfigureButton", "SettingsButton", "QuitButton", "MainControls", "Settings", "EditorSettingsContainer", "NewPresetContainer", "LoadExistingButton", "NormalPresetButton", "BossRushPresetButton", "ModFolderButton", "ModsLoaded", "GithubButton", "CreditsButton", "CreditsBackButton", "CreditsPanel", "TitlePresetDropdown", "StageSelectorParent", "StageSelectorSpinBox")]
+[node name="MainMenuManager" type="Node" parent="." unique_id=593666081 node_paths=PackedStringArray("VersionLabel", "Logo", "OmoriFace", "ModListParent", "ShowModsButton", "MainMenu", "Editor", "PlayButton", "ConfigureButton", "SettingsButton", "QuitButton", "MainControls", "Settings", "EditorSettingsContainer", "NewPresetContainer", "LoadExistingButton", "NormalPresetButton", "BossRushPresetButton", "ModFolderButton", "ModsLoaded", "GithubButton", "CreditsButton", "CreditsBackButton", "CreditsPanel", "TitlePresetDropdown", "StageSelectorParent", "StageSelectorSpinBox", "ModsMenuStatus", "ModsMenuCount", "ModList", "ModListScroll", "ModListView", "ModDetailsView", "ModDetailsScroll", "ModDetailsText", "ModsMenuBack", "ModZipDialog", "TitleReloadPresetsButton")]
 script = ExtResource("1_wu84c")
 VersionLabel = NodePath("../Main/Version")
 Logo = NodePath("../Main/Logo")
@@ -46,7 +46,7 @@ NewPresetContainer = NodePath("../Main/MainControls/NewPreset")
 LoadExistingButton = NodePath("../Main/MainControls/LoadExisting")
 NormalPresetButton = NodePath("../Main/MainControls/NewPreset/Normal")
 BossRushPresetButton = NodePath("../Main/MainControls/NewPreset/BossRush")
-ModFolderButton = NodePath("../Main/ModsList/ModFolder")
+ModFolderButton = NodePath("../Main/ModsList/ListView/Strip/HBoxContainer/ModFolder")
 ModsLoaded = NodePath("../Main/ModsLoaded")
 GithubButton = NodePath("../Main/HBoxContainer/GithubButton")
 CreditsButton = NodePath("../Main/HBoxContainer/CreditsButton")
@@ -55,8 +55,19 @@ CreditsPanel = NodePath("../Main/Credits")
 TitlePresetDropdown = NodePath("../Main/MainControls/PresetSelector/PresetDropdown")
 StageSelectorParent = NodePath("../Main/MainControls/StageSelector")
 StageSelectorSpinBox = NodePath("../Main/MainControls/StageSelector/StageSpinBox")
+ModsMenuStatus = NodePath("../Main/ModsList/Status")
+ModsMenuCount = NodePath("../Main/ModsList/ListView/Strip/HBoxContainer/Count")
+ModList = NodePath("../Main/ModsList/ListView/ListFrame/ModsLoadedList/VBoxContainer")
+ModListScroll = NodePath("../Main/ModsList/ListView/ListFrame/ModsLoadedList")
+ModListView = NodePath("../Main/ModsList/ListView")
+ModDetailsView = NodePath("../Main/ModsList/DetailsView")
+ModDetailsScroll = NodePath("../Main/ModsList/DetailsView/Scroll")
+ModDetailsText = NodePath("../Main/ModsList/DetailsView/Scroll/MarginContainer/Text")
+ModsMenuBack = NodePath("../Main/ModsList/BackButton")
+ModZipDialog = NodePath("../Main/ModZipDialog")
+TitleReloadPresetsButton = NodePath("../Main/MainControls/PresetSelector/Reload")
 
-[node name="EditorManager" type="Node" parent="." unique_id=1425104684 node_paths=PackedStringArray("BGMPreview", "BattlebackPreview", "AddActorControls", "AddEnemyControl", "ActorTabs", "EnemyTabs", "BattlebackBGMEditor", "StartingEnergySlider", "StartingEnergyValue", "FollowupTierSlider", "FollowupTierValue", "EnergyBarVisibilityDropdown", "DisableDialogue", "DisableDamageNumbers", "CombinedBuffsDebuffs", "LockBGMAndBattleback", "ItemlessMode", "MenuSkinDropdown", "WindowSkinDropdown", "Toastless", "RuleOverridesGrid", "AddItemButton", "ItemContainer", "SearchInput", "SearchButton", "Results", "SavePresetButton", "PresetInput", "LoadPresetButton", "DeletePresetButton", "PresetDropdown", "ResetButton", "ReturnButton", "PresetFolderButton", "AddStageButton", "DuplicateStageButton", "RemoveStageButton", "MoveStageLeftButton", "MoveStageRightButton", "ImportPresetDropdown", "ImportButton", "StageTabs", "MainTabs", "PresetImportButton", "PresetExportButton", "PresetFilesHelpButton", "PresetImportDialog", "PresetExportDialog")]
+[node name="EditorManager" type="Node" parent="." unique_id=1425104684 node_paths=PackedStringArray("BGMPreview", "BattlebackPreview", "AddActorControls", "AddEnemyControl", "ActorTabs", "EnemyTabs", "BattlebackBGMEditor", "StartingEnergySlider", "StartingEnergyValue", "FollowupTierSlider", "FollowupTierValue", "EnergyBarVisibilityDropdown", "DisableDialogue", "DisableDamageNumbers", "CombinedBuffsDebuffs", "LockBGMAndBattleback", "ItemlessMode", "MenuSkinDropdown", "WindowSkinDropdown", "Toastless", "RuleOverridesGrid", "AddItemButton", "ItemContainer", "SearchInput", "SearchButton", "Results", "SavePresetButton", "PresetInput", "LoadPresetButton", "DeletePresetButton", "PresetDropdown", "ResetButton", "ReturnButton", "PresetFolderButton", "AddStageButton", "DuplicateStageButton", "RemoveStageButton", "MoveStageLeftButton", "MoveStageRightButton", "ImportPresetDropdown", "ImportButton", "StageTabs", "MainTabs", "PresetImportButton", "PresetExportButton", "PresetFilesHelpButton", "PresetImportDialog", "PresetExportDialog", "ReloadPresetsButton")]
 script = ExtResource("12_7b55j")
 BGMPreview = NodePath("../BGMPreview")
 BattlebackPreview = NodePath("../Editor/BattlebackPreview")
@@ -110,6 +121,7 @@ PresetExportButton = NodePath("../Editor/SettingsTabs/Settings/VBoxContainer/Oth
 PresetFilesHelpButton = NodePath("../Editor/SettingsTabs/Settings/VBoxContainer/Other/PresetFilesHelp")
 PresetImportDialog = NodePath("../Editor/PresetImportDialog")
 PresetExportDialog = NodePath("../Editor/PresetExportDialog")
+ReloadPresetsButton = NodePath("../Editor/SettingsTabs/Settings/VBoxContainer/Other/Reload")
 
 [node name="BGMPreview" type="AudioStreamPlayer" parent="." unique_id=981559878]
 bus = &"BGM"
@@ -184,46 +196,6 @@ theme_override_styles/pressed = ExtResource("11_7b55j")
 theme_override_styles/hover = ExtResource("12_1ajci")
 text = "View Mods"
 
-[node name="ModsList" type="Panel" parent="Main" unique_id=1478386450]
-visible = false
-z_index = 5
-offset_right = 283.0
-offset_bottom = 400.0
-theme_override_styles/panel = ExtResource("10_1ajci")
-
-[node name="ModFolder" type="Button" parent="Main/ModsList" unique_id=2004730265]
-custom_minimum_size = Vector2(275, 0)
-layout_mode = 0
-offset_left = 5.0
-offset_top = 5.0
-offset_right = 280.0
-offset_bottom = 34.0
-size_flags_horizontal = 4
-size_flags_vertical = 4
-theme_override_fonts/font = ExtResource("2_ekxnf")
-theme_override_font_sizes/font_size = 20
-theme_override_styles/normal = ExtResource("10_1ajci")
-theme_override_styles/pressed = ExtResource("11_7b55j")
-theme_override_styles/hover = ExtResource("12_1ajci")
-text = "Open Mods Folder"
-
-[node name="ModsLoadedList" type="ScrollContainer" parent="Main/ModsList" unique_id=531817809]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 5.0
-offset_top = 37.0
-offset_right = -6.0
-offset_bottom = -4.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="VBoxContainer" type="VBoxContainer" parent="Main/ModsList/ModsLoadedList" unique_id=2130088634]
-layout_mode = 2
-size_flags_horizontal = 4
-size_flags_vertical = 4
-
 [node name="MainControls" type="VBoxContainer" parent="Main" unique_id=76276941]
 offset_left = 181.0
 offset_top = 295.0
@@ -274,6 +246,16 @@ theme_override_styles/hover = ExtResource("12_1ajci")
 clip_text = true
 fit_to_longest_item = false
 allow_reselect = true
+
+[node name="Reload" type="Button" parent="Main/MainControls/PresetSelector" unique_id=1183813077]
+layout_mode = 2
+tooltip_text = "Reload Presets"
+theme_override_fonts/font = ExtResource("2_ekxnf")
+theme_override_font_sizes/font_size = 24
+theme_override_styles/normal = ExtResource("10_1ajci")
+theme_override_styles/pressed = ExtResource("11_7b55j")
+theme_override_styles/hover = ExtResource("12_1ajci")
+text = "Reload"
 
 [node name="Play" type="Button" parent="Main/MainControls" unique_id=2132764904]
 layout_mode = 2
@@ -364,6 +346,161 @@ theme_override_styles/pressed = ExtResource("11_7b55j")
 theme_override_styles/hover = ExtResource("12_1ajci")
 text = "Quit
 "
+
+[node name="ModsList" type="Panel" parent="Main" unique_id=1478386450]
+visible = false
+offset_left = 120.0
+offset_top = 19.0
+offset_right = 520.0
+offset_bottom = 458.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = ExtResource("10_1ajci")
+
+[node name="Title" type="Label" parent="Main/ModsList" unique_id=746043347]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 6.0
+offset_right = -6.0
+offset_bottom = 40.0
+grow_horizontal = 2
+theme_override_fonts/font = ExtResource("2_ekxnf")
+theme_override_font_sizes/font_size = 40
+text = "Mods"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Status" type="Label" parent="Main/ModsList" unique_id=1998877665]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 6.0
+offset_top = 40.0
+offset_right = -6.0
+offset_bottom = 60.0
+grow_horizontal = 2
+theme_override_fonts/font = ExtResource("2_ekxnf")
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="ListView" type="VBoxContainer" parent="Main/ModsList" unique_id=154423586]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 60.0
+offset_right = -3.0
+offset_bottom = -45.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 3
+
+[node name="Strip" type="MarginContainer" parent="Main/ModsList/ListView" unique_id=1121546279]
+layout_mode = 2
+theme_override_constants/margin_left = 6
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Main/ModsList/ListView/Strip" unique_id=1608289184]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Count" type="Label" parent="Main/ModsList/ListView/Strip/HBoxContainer" unique_id=1745518330]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("2_ekxnf")
+theme_override_font_sizes/font_size = 20
+text = "0 mods loaded"
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="ModFolder" type="Button" parent="Main/ModsList/ListView/Strip/HBoxContainer" unique_id=2004730265]
+custom_minimum_size = Vector2(138, 0)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_ekxnf")
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = ExtResource("10_1ajci")
+theme_override_styles/pressed = ExtResource("11_7b55j")
+theme_override_styles/hover = ExtResource("12_1ajci")
+text = "Open Mods Folder"
+
+[node name="ListFrame" type="PanelContainer" parent="Main/ModsList/ListView" unique_id=1642234620]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = ExtResource("10_1ajci")
+
+[node name="ModsLoadedList" type="ScrollContainer" parent="Main/ModsList/ListView/ListFrame" unique_id=531817809]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Main/ModsList/ListView/ListFrame/ModsLoadedList" unique_id=2130088634]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="DetailsView" type="PanelContainer" parent="Main/ModsList" unique_id=1519683971]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 60.0
+offset_right = -3.0
+offset_bottom = -45.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = ExtResource("10_1ajci")
+
+[node name="Scroll" type="ScrollContainer" parent="Main/ModsList/DetailsView" unique_id=1879086098]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="MarginContainer" type="MarginContainer" parent="Main/ModsList/DetailsView/Scroll" unique_id=1399249091]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
+
+[node name="Text" type="Label" parent="Main/ModsList/DetailsView/Scroll/MarginContainer" unique_id=446761495]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("2_ekxnf")
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="BackButton" type="Button" parent="Main/ModsList" unique_id=855094333]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -24.0
+offset_top = -40.0
+offset_right = 24.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 0
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_fonts/font = ExtResource("2_ekxnf")
+theme_override_font_sizes/font_size = 25
+theme_override_styles/normal = ExtResource("10_1ajci")
+theme_override_styles/pressed = ExtResource("11_7b55j")
+theme_override_styles/hover = ExtResource("12_1ajci")
+text = "Back"
+
+[node name="ModZipDialog" type="FileDialog" parent="Main" unique_id=923557704]
+file_mode = 0
+access = 2
+filters = PackedStringArray("*.zip;Mod Archive;application/zip,application/x-zip-compressed,application/octet-stream")
+use_native_dialog = true
 
 [node name="Settings" type="Panel" parent="Main" unique_id=1298067288 node_paths=PackedStringArray("Logo", "OmoriFace", "MasterSlider", "BGMSlider", "BGSSlider", "SFXSlider", "TestSFXButton", "FullscreenCheckbox", "WindowSizeDropdown", "AspectDropdown", "PortraitsDropdown", "PixelSnappingCheckbox", "IntegerScalingCheckbox", "KeyboardBindingHeader", "BattlelogSpeedSlider", "ActionDelaySlider", "DialogueSpeedSlider", "DialogueSpeedLabel", "TextSkipCheckbox", "ShowFPSCheckbox", "LogDebugCheckbox", "PreventRunCheckbox", "DisableDamageLimitCheckbox", "DisableStatLimitCheckbox", "ShowMoreInfoCheckbox", "ShowStateIconsCheckbox", "DelayPortraitChangeCheckbox", "EnemySelectionWrappingCheckbox", "PlayFinalDuetCheckbox", "SelectionHoldTimeSlider", "SelectionHoldTimeLabel", "SelectionChangeSpeedSlider", "SelectionChangeSpeedLabel", "UseConsoleSpdCheckbox", "UseConsoleDefCheckbox", "InfiniteBuffsDebuffsCheckbox", "VertigoUsesAtkCheckbox", "ToysUseEmotionDamageCheckbox", "SpaceExHusbandReleaseEnergyCheckbox", "ReleaseEnergyAnyPartyCheckbox", "PerTargetBuffTiersCheckbox", "AllowEnemyAbortCheckbox", "EnableDebugDamageCheckbox", "AllowNoPartyCheckbox", "AllowNoEnemiesCheckbox", "CombinedAccuracyCheckbox", "AllowStateReapplyOnRemovalCheckbox", "RestartHoldTimeSlider", "RestartHoldTimeLabel", "SpeedUpSlider", "SpeedUpLabel", "TouchControls", "DPadSizeSlider", "DPadSizeLabel", "SwapConfirmBackCheckbox", "KeybindGrid", "ResetKeybindsButton", "BackButton", "MainControls", "SettingsTabs", "TitleMusicDropdown", "TitleLoopPointSpinBox", "TitleLoopSetCurrentButton")]
 visible = false
@@ -2182,6 +2319,16 @@ theme_override_styles/normal = ExtResource("10_1ajci")
 theme_override_styles/pressed = ExtResource("11_7b55j")
 theme_override_styles/hover = ExtResource("12_1ajci")
 text = "Add or Share Presets"
+
+[node name="Reload" type="Button" parent="Editor/SettingsTabs/Settings/VBoxContainer/Other" unique_id=777122724]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_fonts/font = ExtResource("2_ekxnf")
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = ExtResource("10_1ajci")
+theme_override_styles/pressed = ExtResource("11_7b55j")
+theme_override_styles/hover = ExtResource("12_1ajci")
+text = "Reload Presets"
 
 [node name="Reset" type="Button" parent="Editor/SettingsTabs/Settings/VBoxContainer/Other" unique_id=1303359625]
 layout_mode = 2

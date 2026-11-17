@@ -268,9 +268,11 @@ internal partial class DisplayLayout : Node
         Fill(Letterbox[2], new Rect2(0, Margin.Y, Margin.X, LogicalHeight));
         Fill(Letterbox[3], new Rect2(right, Margin.Y, visible.X - right, LogicalHeight));
 
-        float dx = Math.Max(0, SafeAreaCanvas.Position.X - Margin.X);
-        StatusBar.OffsetLeft = StatusBarLeft - OffsetX + dx;
-        StatusBar.OffsetRight = StatusBarRight - OffsetX + dx;
+        float dx = Math.Max(0, SafeAreaCanvas.Position.X - Margin.X) - OffsetX;
+        if (!EdgePortraits)
+            dx = Math.Max(0, dx);
+        StatusBar.OffsetLeft = StatusBarLeft + dx;
+        StatusBar.OffsetRight = StatusBarRight + dx;
     }
 
     private void Apply()

@@ -34,7 +34,12 @@ public sealed partial class BattlebackManager : Node
         if (ext == "gif")
             return Battlebacks.TryAdd(name, new AnimatedBattleback(resourcePath));
         if (ext == "png")
-            return Battlebacks.TryAdd(name, new StaticBattleback(resourcePath));
+        {
+            StaticBattleback battleback = new(resourcePath);
+            if (battleback.GetFrame(0) == null)
+                return false;
+            return Battlebacks.TryAdd(name, battleback);
+        }
         GD.PrintErr("Invalid battleback filetype! Must be .gif or .png: " + resourcePath);
         return false;
     }

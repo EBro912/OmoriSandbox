@@ -155,6 +155,12 @@ internal partial class BattlebackBGMEditorComponent : Control
 	    BattlebackPreview.SetBattleback(SelectedBattleback);
     }
 
+    internal void RefreshLists()
+    {
+        EditorManager.Refill(BattlebackDropdown, BattlebackManager.Instance.GetAllBattlebacks());
+        EditorManager.Refill(BGMDropdown, AudioManager.Instance.GetAllBGM());
+    }
+
     private void SetPreviewStream(AudioStreamOggVorbis source, double loopOffset)
     {
 	    AudioStreamOggVorbis preview = (AudioStreamOggVorbis)source.Duplicate();

@@ -26,6 +26,22 @@ internal partial class PresetManager : Node
         
         CreatePresetDirIfMissing();
         
+        LoadPresetFiles();
+    }
+
+    internal void ReloadPresets()
+    {
+        foreach (string name in Presets.Keys.Where(name => !ModPresets.ContainsKey(name)).ToList())
+            Presets.Remove(name);
+        PresetFiles.Clear();
+        SkippedFiles.Clear();
+        CreatePresetDirIfMissing();
+        LoadPresetFiles();
+        PresetsChanged?.Invoke();
+    }
+
+    private void LoadPresetFiles()
+    {
         string[] presets = DirAccess.GetFilesAt("user://presets");
         foreach (string file in presets)
         {
