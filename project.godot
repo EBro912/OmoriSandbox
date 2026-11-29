@@ -34,6 +34,7 @@ buses/default_bus_layout="uid://lpmaav45bg5s"
 window/size/viewport_width=640
 window/size/viewport_height=480
 window/size/resizable=false
+window/size/enable_toggle_fullscreen_shortcut=false
 window/handheld/orientation=4
 window/size/maximize_disabled.windows=true
 

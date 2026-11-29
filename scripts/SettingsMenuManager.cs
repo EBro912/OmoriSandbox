@@ -235,7 +235,7 @@ public partial class SettingsMenuManager : Control
 		if (Platform.IsMobile)
 			return;
 		// a key being captured for a rebind must not also trigger its old/new action
-		if (Input.IsActionJustPressed("ToggleFullscreen") && !KeybindButton.IsCapturing)
+		if ((Input.IsActionJustPressed("ToggleFullscreen") || Input.IsActionJustPressed("ui_toggle_fullscreen")) && !KeybindButton.IsCapturing)
 		{
 			FullscreenCheckbox.ButtonPressed = !FullscreenCheckbox.ButtonPressed;
 		}
