@@ -1,5 +1,3 @@
-using OmoriSandbox.Actors;
-
 namespace OmoriSandbox.Battle.Modifier;
 
 /// <summary>
@@ -13,8 +11,8 @@ internal sealed class CallForFriendDelayModifier : StatModifier
     public CallForFriendDelayModifier() : base(1) { }
 
     /// <inheritdoc/>
-    public override void OnAdd(Actor actor) => actor.Stunned = true;
+    public override void OnAdd() => Actor.Stunned = true;
 
     /// <inheritdoc/>
-    public override void OnRemove(Actor actor) => actor.RefreshStunned();
+    public override void OnRemove() => Actor.RefreshStunned();
 }

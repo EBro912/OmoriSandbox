@@ -31,10 +31,10 @@ public sealed class PlotArmorStatModifier : StatModifier
     }
 
     /// <inheritdoc/>
-    public override void OnStartOfTurn(Actor actor)
+    public override void OnStartOfTurn()
     {
-        actor.RemoveStatModifier("PlotArmor");
-        actor.ClearResult();
-        actor.ClearAnimation();
+        Actor.RemoveStatModifier("PlotArmor");
+        Actor.ClearResult();
+        Actor.ClearAnimation();
     }
 }

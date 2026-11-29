@@ -138,13 +138,21 @@ public partial class BattleManager : Node
 
 	/// <summary>
 	/// Fired after an attack lands and its damage has been applied to any target.
-	/// Not fired for misses, evades, or hits a modifier turned into a miss.
+	/// Not fired for misses, evades, or hits a modifier turned into a miss. Those raise <see cref="AttackMissed"/>.
 	/// </summary>
 	/// <remarks>
 	/// A hit the target absorbs raises <see cref="Healed"/> instead. A hit the target reflects raises this event for the damage
 	/// the original attacker then takes, with the reflecting actor as the attacker, unless the original attacker absorbs it.
 	/// </remarks>
 	public event EventHandler<DamageDealtEventArgs> DamageDealt;
+
+	/// <summary>
+	/// Fired when an attack misses, is evaded, or a stat modifier turns it into a miss.
+	/// </summary>
+	/// <remarks>
+	/// Raised by every damage call that can miss and by <see cref="RollHit"/>, after the miss sound and MISS text.
+	/// </remarks>
+	public event EventHandler<AttackMissedEventArgs> AttackMissed;
 
 	/// <summary>
 	/// Fired after healing (Heart or Juice) is applied through <see cref="Heal"/> or <see cref="HealJuice"/>.
@@ -189,6 +197,25 @@ public partial class BattleManager : Node
 	/// </summary>
 	public event EventHandler<AIDecidedEventArgs> AIDecided;
 
+	/// <summary>
+	/// Fired when a party member's command is locked in from the battle menu, once its target is chosen.
+	/// </summary>
+	/// <remarks>
+	/// Fired before the next menu opens, so a change made here, such as giving the member another action, shows in that menu.<br/>
+	/// For an instant skill (see <see cref="Skill.WithInstantCast"/>) it's fired right before the skill runs, and <see cref="CommandEventArgs.Index"/> is the slot the command would have filled.<br/>
+	/// Not fired for forced or scripted commands. Don't change or replace the command here.
+	/// </remarks>
+	public event EventHandler<CommandEventArgs> CommandSelected;
+
+	/// <summary>
+	/// Fired when a party member's queued command is taken back during command input, such as when the player backs out of it.
+	/// </summary>
+	/// <remarks>
+	/// Also fired when an instant skill leaves its user with fewer actions than queued commands.<br/>
+	/// Not fired for commands dropped after input, for example when the member is toast before acting, or when the battle is left.
+	/// </remarks>
+	public event EventHandler<CommandEventArgs> CommandCanceled;
+
 	private bool FollowupActive;
 	private bool FollowupSelected;
 	private bool ForceHideFollowup;
@@ -197,6 +224,7 @@ public partial class BattleManager : Node
 	private bool DebugDamageHeld;
 	private bool InActionEffect;
 	private bool ActionForcedCrit;
+	private bool RollingJuiceHit;
 
 	internal bool CombinedBuffsDebuffs { get; private set; }
 
@@ -1176,6 +1204,13 @@ public partial class BattleManager : Node
 					ended.DecreaseActionStatTurnCounter();
 				}
 
+				if (CurrentCommand.Action is not Skill { FollowupImmortalMark: not FollowupImmortalMark.None }
+				    && CurrentCommand.Action.Target is not (SkillTarget.DeadAlly or SkillTarget.AllDeadAllies))
+				{
+					foreach (PartyMember released in CommandTargets.OfType<PartyMember>())
+						released.FollowupImmortal = false;
+				}
+
 				await ConvertDeadPartyMembers();
 
 				if (CurrentCommand.Actor is PartyMember
@@ -1248,6 +1283,18 @@ public partial class BattleManager : Node
 			enemy.EndHurt();
 	}
 
+	private void MarkFollowupImmortal(Skill skill, List<Actor> targets)
+	{
+		IEnumerable<PartyMember> members = skill.FollowupImmortalMark switch
+		{
+			FollowupImmortalMark.Party => CurrentParty.Select(x => x.Actor).Where(x => !x.IsToast),
+			FollowupImmortalMark.Targets => targets.OfType<PartyMember>(),
+			_ => []
+		};
+		foreach (PartyMember member in members)
+			member.FollowupImmortal = true;
+	}
+
 	private async Task ConvertDeadPartyMembers()
 	{
 		RefreshPartyStatus();
@@ -1255,7 +1302,7 @@ public partial class BattleManager : Node
 		{
 			if (member.Actor.CurrentHP == 0 && !member.Actor.IsToast && member.Actor.HasStatModifier("PersistentPlotArmor"))
 				member.Actor.CurrentHP = 1;
-			if (member.Actor.CurrentHP == 0 && !member.Actor.IsToast)
+			if (member.Actor.CurrentHP == 0 && !member.Actor.IsToast && (!member.Actor.FollowupImmortal || member.Actor is Omori))
 			{
 				member.Actor.SetToast();
 				member.Actor.ClearStatModifiersOnDeath();
@@ -1624,8 +1671,11 @@ public partial class BattleManager : Node
 			CurrentPartyMember = -1;
 			CurrentEnemyTarget = -1;
 			CurrentPartyMemberTarget = -1;
-			foreach (Actor actor in PlayerCommands.Keys.ToList())
-				DropRemainingCommands(actor);
+			foreach (PartyMember member in PlayerCommands.Keys.OfType<PartyMember>().ToList())
+			{
+				while (CommandCount(member) > 0)
+					RemoveLastPlayerCommand(member);
+			}
 			PlayerCommands.Clear();
 		}
 		else
@@ -1658,7 +1708,7 @@ public partial class BattleManager : Node
 					continue;
 				foreach (StatModifier modifier in member.Actor.StatModifiers.Values.ToList())
 				{
-					RunGuarded(() => modifier.OnStartOfTurn(member.Actor),
+					RunGuarded(() => modifier.OnStartOfTurn(),
 						$"{modifier.GetType().Name}.OnStartOfTurn ({member.Actor.Name})");
 				}
 
@@ -1680,7 +1730,7 @@ public partial class BattleManager : Node
 					continue;
 				foreach (StatModifier modifier in e.Actor.StatModifiers.Values.ToList())
 				{
-					RunGuarded(() => modifier.OnStartOfTurn(e.Actor),
+					RunGuarded(() => modifier.OnStartOfTurn(),
 						$"{modifier.GetType().Name}.OnStartOfTurn ({e.Actor.Name})");
 				}
 				
@@ -1916,13 +1966,18 @@ public partial class BattleManager : Node
 		CurrentEnemyTarget = -1;
 		CurrentPartyMemberTarget = -1;
 		SelectedAction = null;
+		PartyMember member = CurrentParty[CurrentPartyMember].Actor;
 		if (command?.Action is Skill { InstantCast: true })
 		{
-			StartInstantCast(CurrentParty[CurrentPartyMember].Actor, command);
+			RaiseGuarded(CommandSelected, new CommandEventArgs(member, command, CommandCount(member)), "CommandSelected");
+			StartInstantCast(member, command);
 			return;
 		}
 		if (command != null)
+		{
 			AddPlayerCommand(actor, command);
+			RaiseGuarded(CommandSelected, new CommandEventArgs(member, command, CommandCount(member) - 1), "CommandSelected");
+		}
 		AdvanceInput(actor);
 	}
 
@@ -2040,13 +2095,14 @@ public partial class BattleManager : Node
 		SetPhase(BattlePhase.PlayerCommand);
 	}
 
-	private void RemoveLastPlayerCommand(Actor actor)
+	private void RemoveLastPlayerCommand(PartyMember member)
 	{
-		if (!PlayerCommands.TryGetValue(actor, out List<BattleCommand> commands) || commands.Count == 0)
+		if (!PlayerCommands.TryGetValue(member, out List<BattleCommand> commands) || commands.Count == 0)
 			return;
 		BattleCommand last = commands[^1];
 		commands.RemoveAt(commands.Count - 1);
 		RefundItem(last);
+		RaiseGuarded(CommandCanceled, new CommandEventArgs(member, last, commands.Count), "CommandCanceled");
 	}
 
 	private void DropRemainingCommands(Actor actor)
@@ -2204,7 +2260,7 @@ public partial class BattleManager : Node
 					currentAction.Actor.RemainingActions--;
 				return;
 			}
-			RunModifierHooks(currentAction.Actor, "OnActionStarted", modifier => modifier.OnActionStarted(currentAction.Actor, currentAction));
+			RunModifierHooks(currentAction.Actor, "OnActionStarted", modifier => modifier.OnActionStarted(currentAction));
 			PaySkillCosts(currentAction.Actor, skill);
 
 			if (noTarget)
@@ -2240,7 +2296,7 @@ public partial class BattleManager : Node
 			}
 		}
 		else
-			RunModifierHooks(currentAction.Actor, "OnActionStarted", modifier => modifier.OnActionStarted(currentAction.Actor, currentAction));
+			RunModifierHooks(currentAction.Actor, "OnActionStarted", modifier => modifier.OnActionStarted(currentAction));
 
 		if (noTarget)
 		{
@@ -2262,6 +2318,9 @@ public partial class BattleManager : Node
 		}
 
 		CommandTargets = resolvedTargets;
+		// VANILLA BUG: these follow-ups never release the party members they target, causing them to unintentionally be come immortal until they are targeted again
+		if (currentAction.Action is Skill marking && SettingsMenuManager.Instance.FollowupImmortalityBug)
+			MarkFollowupImmortal(marking, resolvedTargets);
 		ActionEventArgs actionArgs = new(currentAction.Actor, currentAction.Action, resolvedTargets);
 		RaiseGuarded(ActionStarted, actionArgs, "ActionStarted");
 
@@ -2294,7 +2353,7 @@ public partial class BattleManager : Node
 		EndTiersFromFirstTarget();
 
 		Actor ender = ResolveKeptBattler(currentAction.Actor);
-		RunModifierHooks(ender, "OnActionEnded", modifier => modifier.OnActionEnded(ender, currentAction));
+		RunModifierHooks(ender, "OnActionEnded", modifier => modifier.OnActionEnded(currentAction));
 		RaiseGuarded(ActionEnded, actionArgs, "ActionEnded");
 
 		if (BattleLogManager.Instance.IsProcessingMessage)
@@ -2373,7 +2432,7 @@ public partial class BattleManager : Node
 	private void EndCommandWithoutTarget(BattleCommand command)
 	{
 		Actor ender = ResolveKeptBattler(command.Actor);
-		RunModifierHooks(ender, "OnActionEnded", modifier => modifier.OnActionEnded(ender, command));
+		RunModifierHooks(ender, "OnActionEnded", modifier => modifier.OnActionEnded(command));
 		BattleLogManager.Instance.QueueMessage(command.Actor.Name.ToUpper() + "'s skill did nothing.");
 		SetPhase(BattlePhase.WaitForBattleLog);
 	}
@@ -2788,7 +2847,8 @@ public partial class BattleManager : Node
 			CurrentParty.FirstOrDefault(x => x.Actor is Omori omori && omori.IsToast);
 		// if any omori is toast, the battle is over
 		// this may change in the future
-		if (!AllowsEmptyParty && (CurrentParty.All(x => x.Actor.CurrentHP == 0) || omori != null || (ToastlessMode && CurrentParty.Any(x => x.Actor.IsToast))))
+		if (!AllowsEmptyParty && (CurrentParty.All(x => x.Actor.CurrentHP == 0 && !x.Actor.FollowupImmortal) 
+		                          || omori != null || (ToastlessMode && CurrentParty.Any(x => x.Actor.IsToast))))
 		{
 			if (DeathBeatDue())
 			{
@@ -2901,6 +2961,8 @@ public partial class BattleManager : Node
 			return;
 		CurrentParty.ForEach(x =>
 		{
+			bool marked = x.Actor.FollowupImmortal;
+			x.Actor.FollowupImmortal = false;
 			x.Actor.HasUsedPlotArmor = false;
 			x.Actor.RemoveStatModifier("ObserveSingle");
 			x.Actor.RemoveStatModifier("ObserveMulti");
@@ -2912,6 +2974,10 @@ public partial class BattleManager : Node
 				else
 					x.Actor.CurrentHP = x.Actor.CurrentStats.MaxHP;
 				x.Actor.CurrentJuice = x.Actor.CurrentStats.MaxJuice;
+			}
+			else if (x.Actor.CurrentHP == 0 && marked && !x.Actor.IsToast)
+			{
+				x.Actor.CurrentHP = 1;
 			}
 			else if (x.Actor.CurrentHP == 0)
 			{
@@ -3027,7 +3093,7 @@ public partial class BattleManager : Node
 			member.ClearSkillCooldowns();
 			member.ClearResult();
 			member.ClearAnimation();
-			member.RestoreEquippedSkills();
+			member.ResetSkillModel();
 			RunGuarded(member.ApplyPassiveStatModifiers, $"{member.Name}.ApplyPassiveStatModifiers");
 			component.UpdateStateIcons();
 		}
@@ -3197,7 +3263,7 @@ public partial class BattleManager : Node
 	private void RunEndOfTurnModifierHooks(Actor actor)
 	{
 		InEndOfTurnHooks = true;
-		RunModifierHooks(actor, "OnEndOfTurn", modifier => modifier.OnEndOfTurn(actor));
+		RunModifierHooks(actor, "OnEndOfTurn", modifier => modifier.OnEndOfTurn());
 		InEndOfTurnHooks = false;
 	}
 
@@ -3291,8 +3357,14 @@ public partial class BattleManager : Node
 		// VANILLA BUG: TICKLE never restores the critical hit it forces, so it lasts the rest of the action
 		if (InActionEffect && options.Crit != CritMode.Never && target.HasStatModifier("Tickle"))
 			ActionForcedCrit = true;
-		if (!options.NeverMiss && !RollHit(self, target, options.Silent || juice))
-			return -1;
+		if (!options.NeverMiss)
+		{
+			RollingJuiceHit = juice;
+			bool hit = RollHit(self, target, options.Silent || juice);
+			RollingJuiceHit = false;
+			if (!hit)
+				return -1;
+		}
 
 		float damage = Math.Max(0, damageFunc());
 		// locked bosses resolve advantage as their locked emotion
@@ -3384,6 +3456,7 @@ public partial class BattleManager : Node
 			AudioManager.Instance.PlaySFX("BA_miss", volume: 0.9f);
 			SpawnDamageNumber(-1, target, DamageType.Miss);
 			if (!options.Silent && !juice) BattleLogManager.Instance.QueueMessage(self, "[actor]'s attack did nothing.");
+			NotifyMiss(self, target, MissReason.Nullified, juice);
 			return -1;
 		}
 
@@ -3406,9 +3479,9 @@ public partial class BattleManager : Node
 		}
 
 		bool landedCritical = critical && roundedInt > 0;
-		DamageDealtEventArgs dealt = new(self, target, juice ? 0 : roundedInt, juice ? roundedInt : juiceLost, landedCritical, juice);
-		RunModifierHooks(target, "OnDamageTaken", modifier => modifier.OnDamageTaken(target, dealt));
-		RunModifierHooks(self, "OnDamageDealt", modifier => modifier.OnDamageDealt(self, dealt));
+		DamageDealtEventArgs dealt = new(self, target, juice ? 0 : roundedInt, juice ? roundedInt : juiceLost, landedCritical, roundedInt > 0 ? context.Effectiveness : 0, juice);
+		RunModifierHooks(target, "OnDamageTaken", modifier => modifier.OnDamageTaken(dealt));
+		RunModifierHooks(self, "OnDamageDealt", modifier => modifier.OnDamageDealt(dealt));
 		options.OnHit?.Invoke();
 		// VANILLA BUG: the moving/dull line and sound re-read the emotions after the hit's own effects
 		if (!options.IgnoreEmotion)
@@ -3510,7 +3583,16 @@ public partial class BattleManager : Node
 			AudioManager.Instance.PlaySFX("BA_miss", volume: 0.9f);
 		// Miss text spawns a little further down
 		SpawnDamageNumber(-1, target, DamageType.Miss);
+		NotifyMiss(self, target, evaded ? MissReason.Evaded : MissReason.Missed, RollingJuiceHit);
 		return false;
+	}
+
+	private void NotifyMiss(Actor self, Actor target, MissReason reason, bool juice)
+	{
+		AttackMissedEventArgs missed = new(self, target, reason, juice);
+		RunModifierHooks(target, "OnAttackAvoided", modifier => modifier.OnAttackAvoided(missed));
+		RunModifierHooks(self, "OnAttackMissed", modifier => modifier.OnAttackMissed(missed));
+		RaiseGuarded(AttackMissed, missed, "AttackMissed");
 	}
 
 	private static void ApplyOutcomeRules(DamageContext context)
@@ -3729,6 +3811,8 @@ public partial class BattleManager : Node
 		{
 			TierReactionDepth--;
 		}
+		// no need for precision, any change should count
+		// ReSharper disable once CompareOfFloatsByEqualityOperator
 		return value == original ? amount : value;
 	}
 
@@ -4161,7 +4245,10 @@ public partial class BattleManager : Node
 		if (transformed.CurrentEmotion != original.CurrentEmotion)
 			transformed.SetEmotionUnrecorded(original.CurrentEmotion.Id);
 		foreach (KeyValuePair<string, StatModifier> entry in original.StatModifiers)
+		{
+			entry.Value.Actor = transformed;
 			transformed.StatModifiers[entry.Key] = entry.Value;
+		}
 		transformed.Stunned = original.Stunned;
 		transformed.CopyBattlerState(original);
 		transformed.ImmortalReleasePending = original.ImmortalReleasePending;
@@ -4562,14 +4649,14 @@ public partial class BattleManager : Node
 	/// <returns>A random alive <see cref="PartyMember"/>, or null if no party members are alive.</returns>
 	public PartyMember GetRandomAlivePartyMember()
 	{
-		List<PartyMemberComponent> alive = CurrentParty.Where(x => x.Actor.CurrentHP > 0).ToList();
+		List<PartyMemberComponent> alive = CurrentParty.Where(x => x.Actor.IsStanding).ToList();
 		return alive.Count == 0 ? null : alive[GameManager.Instance.Random.RandiRange(0, alive.Count - 1)].Actor;
 	}
 	
 	/// <returns>Returns a random alive <see cref="PartyMember"/> that's not the provided actor, or null if no match is found.</returns>
 	public PartyMember GetRandomUniqueAlivePartyMember(Actor not)
 	{
-		List<PartyMemberComponent> alive = CurrentParty.Where(x => x.Actor.CurrentHP > 0 && x.Actor != not).ToList();
+		List<PartyMemberComponent> alive = CurrentParty.Where(x => x.Actor.IsStanding && x.Actor != not).ToList();
 		return alive.Count == 0 ? null : alive[GameManager.Instance.Random.RandiRange(0, alive.Count - 1)].Actor;
 	}
 
@@ -4582,7 +4669,7 @@ public partial class BattleManager : Node
 	/// <returns>The first <see cref="PartyMember"/> at 0 HEART, or null if none is found.</returns>
 	public PartyMember GetFirstDeadPartyMember()
 	{
-		PartyMemberComponent result = CurrentParty.FirstOrDefault(x => x.Actor.CurrentHP <= 0);
+		PartyMemberComponent result = CurrentParty.FirstOrDefault(x => !x.Actor.IsStanding);
 		return result?.Actor;
 	}
 
@@ -4595,7 +4682,7 @@ public partial class BattleManager : Node
 	/// <returns>A random <see cref="PartyMember"/> at 0 HEART, or null if none is found.</returns>
 	public PartyMember GetRandomDeadPartyMember()
 	{
-		List<PartyMemberComponent> dead = CurrentParty.Where(x => x.Actor.CurrentHP <= 0).ToList();
+		List<PartyMemberComponent> dead = CurrentParty.Where(x => !x.Actor.IsStanding).ToList();
 		return dead.Count == 0 ? null : dead[GameManager.Instance.Random.RandiRange(0, dead.Count - 1)].Actor;
 	}
 
@@ -4667,7 +4754,7 @@ public partial class BattleManager : Node
 	/// </summary>
 	public List<PartyMember> GetAlivePartyMembers()
 	{
-		return CurrentParty.Where(x => x.Actor.CurrentHP > 0).Select(x => x.Actor).ToList();
+		return CurrentParty.Where(x => x.Actor.IsStanding).Select(x => x.Actor).ToList();
 	}
 
 	/// <summary>
@@ -4765,7 +4852,7 @@ public partial class BattleManager : Node
 	public PartyMember GetPartyMemberTargetOrFirst(int index)
 	{
 		PartyMember member = CurrentParty.ElementAtOrDefault(index)?.Actor;
-		return member != null && member.CurrentHP > 0 && !member.IsToast ? member : GetAlivePartyMembers().FirstOrDefault();
+		return member != null && member.IsStanding && !member.IsToast ? member : GetAlivePartyMembers().FirstOrDefault();
 	}
 
 	internal PartyMember GetSunnyStandIn()

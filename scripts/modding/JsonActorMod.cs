@@ -18,6 +18,7 @@ internal struct JsonActorMod
     public bool RealWorld { get; set; }
     public bool PlotArmor { get; set; }
     public string[] EquippableWeapons { get; set; }
+    public string DefaultAttackSkill { get; set; }
 
     internal bool Validate(ModLoadReport report)
     {

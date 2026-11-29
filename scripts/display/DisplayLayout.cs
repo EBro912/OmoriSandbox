@@ -126,6 +126,8 @@ internal partial class DisplayLayout : Node
         bool safeChanged = safe != SafeAreaCanvas;
         SafeAreaCanvas = safe;
         bool resized = width != Width;
+        // the scales checked here do not suffer from floating point issues
+        // ReSharper disable once CompareOfFloatsByEqualityOperator
         if (!resized && scale == Scale && margin == Margin && visible == VisibleSize)
         {
             if (safeChanged)
@@ -178,6 +180,9 @@ internal partial class DisplayLayout : Node
             window.ContentScaleAspect = aspect;
         if (window.ContentScaleSize != contentSize)
             window.ContentScaleSize = contentSize;
+        // the scales checked here do not suffer from floating point issues
+        // at worst one redundant refresh
+        // ReSharper disable once CompareOfFloatsByEqualityOperator
         if (window.ContentScaleFactor != factor)
             window.ContentScaleFactor = factor;
         if (window.ContentScaleMode != mode)

@@ -31,4 +31,5 @@ internal sealed class Hero : PartyMember
     
     private static readonly string[] EquippableWeaponsData = ["Spatula", "Rolling Pin", "Teapot", "Frying Pan", "Blender", "Baking Pan", "Tenderizer", "LOL Sword", "Ol' Reliable", "Shucker"];
     public override string[] EquippableWeapons => EquippableWeaponsData;
+    public override string DefaultAttackSkill => "HAttack";
 }

@@ -1,5 +1,3 @@
-using OmoriSandbox.Actors;
-
 namespace OmoriSandbox.Battle.Modifier;
 
 internal sealed class OmoriAfraidStatModifier : StatModifier
@@ -9,11 +7,11 @@ internal sealed class OmoriAfraidStatModifier : StatModifier
         WithCategories("EMOTION", "AFRAID");
     }
 
-    public override void OnAdd(Actor actor) => actor.SetEmotionForced("afraid");
+    public override void OnAdd() => Actor.SetEmotionForced("afraid");
 
-    public override void OnRemove(Actor actor)
+    public override void OnRemove()
     {
-        if (actor.CurrentEmotion.Id == "afraid")
-            actor.SetEmotionForced("neutral");
+        if (Actor.CurrentEmotion.Id == "afraid")
+            Actor.SetEmotionForced("neutral");
     }
 }

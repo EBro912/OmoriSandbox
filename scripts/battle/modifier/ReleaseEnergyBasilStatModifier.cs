@@ -1,5 +1,4 @@
 using System;
-using OmoriSandbox.Actors;
 
 namespace OmoriSandbox.Battle.Modifier;
 
@@ -12,13 +11,13 @@ public sealed class ReleaseEnergyBasilStatModifier : StatModifier
     public ReleaseEnergyBasilStatModifier(params StatBonus[] bonuses) : base(bonuses) {}
 
     /// <inheritdoc/>
-    public override void OnStartOfTurn(Actor actor)
+    public override void OnStartOfTurn()
     {
-        int heal = (int)Math.Floor(actor.CurrentStats.MaxHP * 0.1);
-		int juice = (int)Math.Floor(actor.CurrentStats.MaxJuice * 0.05);
-		heal = actor.Heal(heal);
-		juice = actor.HealJuice(juice);
-		BattleManager.Instance.SpawnDamageNumber(heal, actor, DamageType.Heal);
-		BattleManager.Instance.SpawnDamageNumber(juice, actor, DamageType.JuiceGain);
+        int heal = (int)Math.Floor(Actor.CurrentStats.MaxHP * 0.1);
+		int juice = (int)Math.Floor(Actor.CurrentStats.MaxJuice * 0.05);
+		heal = Actor.Heal(heal);
+		juice = Actor.HealJuice(juice);
+		BattleManager.Instance.SpawnDamageNumber(heal, Actor, DamageType.Heal);
+		BattleManager.Instance.SpawnDamageNumber(juice, Actor, DamageType.JuiceGain);
     }
 }

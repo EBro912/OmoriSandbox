@@ -749,7 +749,7 @@ public abstract class Actor
 		StatModifiers.Remove(modifier);
 		if (record && !mod.ReapplyAllowed)
 			RemovedSinceResultClear.Add(ResultKey(modifier, (mod as TierStatModifier)?.CurrentTier ?? 0));
-		BattleManager.Instance.RunGuardedReaction(() => mod.OnRemove(this), $"{mod.GetType().Name}.OnRemove ({Name})");
+		BattleManager.Instance.RunGuardedReaction(() => mod.OnRemove(), $"{mod.GetType().Name}.OnRemove ({Name})");
 		GD.Print("Removed modifier " + modifier + " from " + Name + " (" + reason + ")");
 		ClampHealthJuiceToMax();
 		BattleManager.Instance.RaiseGuarded(this, OnStatModifierRemoved, new StatModifierRemovedEventArgs(modifier, mod, reason), "OnStatModifierRemoved");
@@ -830,11 +830,12 @@ public abstract class Actor
 
 	private void InsertStatModifier(string modifier, StatModifier mod, bool eraseResisted = true)
 	{
+		mod.Actor = this;
 		mod.AddSequence = ++LastModifierSequence;
 		StatModifiers.Add(modifier, mod);
 		if (eraseResisted)
 			EraseResisted(mod);
-		BattleManager.Instance.RunGuardedReaction(() => mod.OnAdd(this), $"{mod.GetType().Name}.OnAdd ({Name})");
+		BattleManager.Instance.RunGuardedReaction(mod.OnAdd, $"{mod.GetType().Name}.OnAdd ({Name})");
 	}
 
 	private void NotifyModifierAdded(string modifier, StatModifier mod)

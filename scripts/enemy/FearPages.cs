@@ -82,8 +82,7 @@ internal static class FearPages
 
     internal static void RestoreAttack()
     {
-        PartyMember sunny = Sunny;
-        sunny.SetAttackSkill(sunny.EquippedSkills[0]);
+        Sunny.RestoreAttackSkill();
     }
 
     internal static async Task End(Enemy owner)

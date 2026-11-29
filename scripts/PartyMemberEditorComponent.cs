@@ -198,16 +198,14 @@ internal partial class PartyMemberEditorComponent : Control
 		if (SelectedPartyMember == null)
 			return; // CreatePartyMember already logged the unknown name
 
-		string attackSkill;
-		if (SelectedPartyMember is SunnyAlt)
-			attackSkill = "SRWAltAttack";
-		else if (SelectedPartyMember.IsRealWorld)
-			attackSkill = SelectedPartyMember.Name[0] + "RWAttack";
-		else
-			attackSkill = SelectedPartyMember.Name[0] + "Attack";
-
-		if (Database.TryGetSkill(attackSkill, out _))
-			AttackSkill.Text = attackSkill;
+		string attackSkill = SelectedPartyMember.DefaultAttackSkill;
+		if (!string.IsNullOrWhiteSpace(attackSkill))
+		{
+			if (Database.TryGetSkill(attackSkill, out _))
+				AttackSkill.Text = attackSkill;
+			else
+				GD.PushWarning("Unknown default attack skill: " + attackSkill + " (" + who + ")");
+		}
 
 		SpriteFrames animation = SelectedPartyMember.Animation;
 		if (animation == null)

@@ -28,4 +28,5 @@ internal sealed class KelRW : PartyMember
     public override bool IsRealWorld => true;
     private static readonly string[] EquippableWeaponsData = ["Basketball (Real World)"];
     public override string[] EquippableWeapons => EquippableWeaponsData;
+    public override string DefaultAttackSkill => "KRWAttack";
 }

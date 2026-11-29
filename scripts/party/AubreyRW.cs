@@ -28,4 +28,5 @@ internal sealed class AubreyRW : PartyMember
     public override bool IsRealWorld => true;
     private static readonly string[] EquippableWeaponsData = ["Nail Bat"];
     public override string[] EquippableWeapons => EquippableWeaponsData;
+    public override string DefaultAttackSkill => "ARWAttack";
 }

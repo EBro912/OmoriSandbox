@@ -23,4 +23,5 @@ internal sealed class Kel : PartyMember
     public override bool IsRealWorld => false;
     private static readonly string[] EquippableWeaponsData = ["Rubber Ball", "Meteor Ball", "Blood Orange", "Jack", "Beach Ball", "Coconut", "Globe", "Chicken Ball", "Snowball", "Basketball"];
     public override string[] EquippableWeapons => EquippableWeaponsData;
+    public override string DefaultAttackSkill => "KAttack";
 }

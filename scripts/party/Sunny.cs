@@ -26,6 +26,7 @@ internal sealed class Sunny : PartyMember
     private static readonly string[] InvalidStatesData = ["happy", "ecstatic", "manic", "depressed", "miserable", "enraged", "furious"];
     public override string[] InvalidStates => InvalidStatesData;
     public override bool IsRealWorld => true;
-    private static readonly string[] EquippableWeaponsData = ["Fly Swatter", "Steak Knife", "Hands", "Violin"];
+    private static readonly string[] EquippableWeaponsData = ["Fly Swatter", "Steak Knife", "Hands", "Violin (Smashed)", "Violin (Broken)", "Violin"];
     public override string[] EquippableWeapons => EquippableWeaponsData;
+    public override string DefaultAttackSkill => "SRWAttack";
 }

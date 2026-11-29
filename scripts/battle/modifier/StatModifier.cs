@@ -30,6 +30,14 @@ public class StatModifier
     /// How many turns this stat bonus has remaining.
     /// </summary>
     public int TurnsLeft { get; protected set; } = -1;
+
+    /// <summary>
+    /// The actor this modifier is on.
+    /// </summary>
+    /// <remarks>
+    /// Null until the modifier is added. After it is removed, this is still the actor it was on.
+    /// </remarks>
+    public Actor Actor { get; internal set; }
     
     /// <summary>
     /// The max number of turns this stat bonus can be applied for.
@@ -195,7 +203,7 @@ public class StatModifier
     /// Gives the holder a chance of one extra action each turn.
     /// </summary>
     /// <remarks>
-    /// Each call adds a separate chance, rolled at the start of every turn. A chance of 1 always gives the extra action. See <see cref="Actor.ActionTimes"/>.
+    /// Each call adds a separate chance, rolled at the start of every turn. A chance of 1 always gives the extra action. See <see cref="Actors.Actor.ActionTimes"/>.
     /// </remarks>
     /// <param name="chance">The chance, from 0 to 1.</param>
     public StatModifier WithActionPlus(float chance)
@@ -338,14 +346,12 @@ public class StatModifier
     /// <summary>
     /// Called when a stat modifier is first given to an actor.
     /// </summary>
-    /// <param name="actor">The <see cref="Actor"/> this modifier is being applied to.</param>
-    public virtual void OnAdd(Actor actor) { }
+    public virtual void OnAdd() { }
 
     /// <summary>
     /// Called when the modifier is removed from an actor for any reason (manual, expiry, cleared, combined).
     /// </summary>
-    /// <param name="actor">The <see cref="Actor"/> this modifier was attached to.</param>
-    public virtual void OnRemove(Actor actor) { }
+    public virtual void OnRemove() { }
 
     /// <summary>
     /// Called at the start of every turn.
@@ -354,9 +360,8 @@ public class StatModifier
     /// If an actor is given a stat modifier at the start of the turn, this will not trigger.
     /// Use <see cref="OnAdd"/> instead.
     /// </remarks>
-    /// <param name="actor">The <see cref="Actor"/> this modifier is attached to.</param>
     // TODO: OMORI ticks damage/regen-over-time effects inside end-of-turn, we currently do it at the start of the turn
-    public virtual void OnStartOfTurn(Actor actor) {}
+    public virtual void OnStartOfTurn() {}
 
     /// <summary>
     /// Called at the end of every turn, after the turn's counters have counted down.
@@ -365,8 +370,7 @@ public class StatModifier
     /// It runs for every party member, toast ones included, and for every enemy still standing, before the enemies' end-of-turn actions.
     /// A modifier that has just run out doesn't get this call.
     /// </remarks>
-    /// <param name="actor">The <see cref="Actor"/> this modifier is attached to.</param>
-    public virtual void OnEndOfTurn(Actor actor) { }
+    public virtual void OnEndOfTurn() { }
 
     /// <summary>
     /// Called when the actor this modifier is attached to starts an action, before the action's costs are paid.
@@ -374,9 +378,8 @@ public class StatModifier
     /// <remarks>
     /// An action that is refused doesn't get this call: one whose requirement fails, that is disallowed or cooling down, or that can't be paid for. Forced commands always pass those checks.
     /// </remarks>
-    /// <param name="actor">The <see cref="Actor"/> this modifier is attached to, which is the one acting.</param>
     /// <param name="command">The action being used and the targets it was given.</param>
-    public virtual void OnActionStarted(Actor actor, BattleCommand command) { }
+    public virtual void OnActionStarted(BattleCommand command) { }
 
     /// <summary>
     /// Called when an action by the actor this modifier is attached to ends, right after its effect.
@@ -384,9 +387,8 @@ public class StatModifier
     /// <remarks>
     /// Every action that got <see cref="OnActionStarted"/> gets this call too, including one that ended with no target to use it on.
     /// </remarks>
-    /// <param name="actor">The <see cref="Actor"/> this modifier is attached to, which is the one acting.</param>
     /// <param name="command">The action that was used and the targets it was given.</param>
-    public virtual void OnActionEnded(Actor actor, BattleCommand command) { }
+    public virtual void OnActionEnded(BattleCommand command) { }
 
     /// <summary>
     /// Called after the actor this modifier is attached to is hit, once the damage has been applied.
@@ -396,9 +398,8 @@ public class StatModifier
     /// A reflected hit calls it on the actor the hit bounced back to.<br/>
     /// It runs before <see cref="OnDamageDealt"/> on the attacker, then <see cref="DamageOptions.OnHit"/> and <see cref="BattleManager.DamageDealt"/>.
     /// </remarks>
-    /// <param name="actor">The <see cref="Actor"/> this modifier is attached to, which was hit.</param>
     /// <param name="e">The hit's details, the same ones <see cref="BattleManager.DamageDealt"/> receives.</param>
-    public virtual void OnDamageTaken(Actor actor, DamageDealtEventArgs e) { }
+    public virtual void OnDamageTaken(DamageDealtEventArgs e) { }
 
     /// <summary>
     /// Called after the actor this modifier is attached to lands a hit, once the damage has been applied.
@@ -408,9 +409,28 @@ public class StatModifier
     /// A reflected hit calls it on the actor that reflected it.<br/>
     /// It runs after <see cref="OnDamageTaken"/> on the target, and before <see cref="DamageOptions.OnHit"/> and <see cref="BattleManager.DamageDealt"/>.
     /// </remarks>
-    /// <param name="actor">The <see cref="Actor"/> this modifier is attached to, which landed the hit.</param>
     /// <param name="e">The hit's details, the same ones <see cref="BattleManager.DamageDealt"/> receives.</param>
-    public virtual void OnDamageDealt(Actor actor, DamageDealtEventArgs e) { }
+    public virtual void OnDamageDealt(DamageDealtEventArgs e) { }
+
+    /// <summary>
+    /// Called after an attack on the actor this modifier is attached to misses.
+    /// </summary>
+    /// <remarks>
+    /// Includes a failed hit roll, an evade, or a hit a stat modifier turned into a miss. See <see cref="AttackMissedEventArgs.Reason"/>.<br/>
+    /// It runs before <see cref="OnAttackMissed"/> on the attacker, then <see cref="BattleManager.AttackMissed"/>.
+    /// </remarks>
+    /// <param name="e">The miss's details, the same ones <see cref="BattleManager.AttackMissed"/> receives.</param>
+    public virtual void OnAttackAvoided(AttackMissedEventArgs e) { }
+
+    /// <summary>
+    /// Called after an attack by the actor this modifier is attached to misses.
+    /// </summary>
+    /// <remarks>
+    /// Includes a failed hit roll, an evade, or a hit a stat modifier turned into a miss. See <see cref="AttackMissedEventArgs.Reason"/>.<br/>
+    /// It runs after <see cref="OnAttackAvoided"/> on the target, and before <see cref="BattleManager.AttackMissed"/>.
+    /// </remarks>
+    /// <param name="e">The miss's details, the same ones <see cref="BattleManager.AttackMissed"/> receives.</param>
+    public virtual void OnAttackMissed(AttackMissedEventArgs e) { }
 
     /// <summary>
     /// The total multiplier this modifier applies to the given stat, as the product of its
@@ -449,8 +469,8 @@ public class StatModifier
     /// </summary>
     /// <param name="phase">The <see cref="DamagePhase"/> at which to override the damage at.</param>
     /// <param name="damage">A reference to the current damage at this point in the damage calculation.</param>
-    /// <param name="attacker">The <see cref="Actor"/> that is attacking in the calculation.</param>
-    /// <param name="defender">The <see cref="Actor"/> that is defending in the calculation.</param>
+    /// <param name="attacker">The <see cref="Actors.Actor"/> that is attacking in the calculation.</param>
+    /// <param name="defender">The <see cref="Actors.Actor"/> that is defending in the calculation.</param>
     /// <param name="isAttacking">The attack context from whenever this function is called.<br/>For instance, this value will be <c>true</c> whenever the <paramref name="attacker"/>'s modifiers are being calculated.</param>
     /// <param name="isCritical">Whether the damage is currently a critical. This will always be <c>false</c> for pre-crit phases such as <c>PreEmotion</c></param>
     /// <param name="neverMiss">Whether the damage is set to never miss. Similar to the Certain Hit damage type in RPGMaker.</param>
@@ -489,22 +509,19 @@ public class StatModifier
     /// Allows modifying the cost of skills.
     /// </summary>
     /// <param name="juice">The current juice cost.</param>
-    /// <param name="actor">The actor this modifier is attached to.</param>
-    public virtual void OverrideJuiceCost(ref int juice, Actor actor) {}
+    public virtual void OverrideJuiceCost(ref int juice) {}
 
     /// <summary>
     /// Allows modifying the HP cost of skills.
     /// </summary>
     /// <param name="hp">The current HP cost.</param>
-    /// <param name="actor">The actor this modifier is attached to.</param>
-    public virtual void OverrideHPCost(ref int hp, Actor actor) {}
+    public virtual void OverrideHPCost(ref int hp) {}
 
     /// <summary>
     /// Allows modifying the Energy cost of skills.
     /// </summary>
     /// <param name="energy">The current Energy cost.</param>
-    /// <param name="actor">The actor this modifier is attached to.</param>
-    public virtual void OverrideEnergyCost(ref int energy, Actor actor) {}
+    public virtual void OverrideEnergyCost(ref int energy) {}
 
     /// <summary>
     /// Sets the number of turns left on this modifier. If the value exceeds the max turns

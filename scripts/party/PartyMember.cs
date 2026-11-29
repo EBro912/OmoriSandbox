@@ -49,6 +49,13 @@ public abstract class PartyMember : Actor
 	}
 
 	/// <inheritdoc/>
+	public override void SetToast()
+	{
+		FollowupImmortal = false;
+		base.SetToast();
+	}
+
+	/// <inheritdoc/>
 	public override void SetHurt(bool hurt)
 	{
 		if (hurt || Component == null)
@@ -120,17 +127,17 @@ public abstract class PartyMember : Actor
 		}
 		CurrentJuice = CurrentStats.MaxJuice;
 
-		EquippedSkills = actor.Skills;
-
+		string[] equipped = actor.Skills ?? [];
+		InitialSkills[0] = equipped.FirstOrDefault();
 		InitialSkills.AddRange(Skills.Keys);
+		InitialSkills.AddRange(equipped.Skip(1).Where(s => !string.IsNullOrWhiteSpace(s)));
 		ResetSkillModel();
 
 		return true;
 	}
 
-	private string AttackSkill;
-	private readonly List<string> InitialSkills = [];
-	private readonly List<string> PresetSkills = [];
+	private readonly List<string> InitialSkills = [null];
+	private readonly List<string> PresetSkills = [null];
 	private readonly List<string> Learned = [];
 	private readonly List<string> Slots = [null, null, null, null];
 
@@ -138,8 +145,7 @@ public abstract class PartyMember : Actor
 	/// Skills the member has learned during this battle.
 	/// </summary>
 	/// <remarks>
-	/// The learned skills and the slots are the battle's own skills, kept after the preset's skills, which battle changes never remove.<br/>
-	/// Every change rebuilds <see cref="Actor.Skills"/>.
+	/// See <see cref="SkillSlots"/>.
 	/// </remarks>
 	public IReadOnlyList<string> LearnedSkills => Learned;
 
@@ -154,19 +160,27 @@ public abstract class PartyMember : Actor
 
 	internal bool SkillModelChanged { get; private set; }
 
+	internal bool FollowupImmortal { get; set; }
+
 	/// <summary>
-	/// Learns a skill. A newly learned skill goes into the first empty slot, if there is one.
+	/// Whether this party member is considered alive, e.g. for <see cref="BattleManager.GetAlivePartyMembers"/> and random targets.
 	/// </summary>
 	/// <remarks>
-	/// The learned skills and the slots are the battle's own skills, kept after the preset's skills, which battle changes never remove.<br/>
-	/// Every change rebuilds <see cref="Actor.Skills"/>.
+	/// True above 0 HEART. With the Follow-up Immortality Bug rule on, a member kept alive by a follow-up skill immortality also counts at 0 HEART.<br/>
+	/// This is not necessarily the opposite of <see cref="Actor.IsToast"/>, as a member at 0 HEART who hasn't collapsed yet is neither standing nor toast.
 	/// </remarks>
+	public bool IsStanding => CurrentHP > 0 || FollowupImmortal;
+
+	/// <summary>
+	/// Learns a skill. A newly learned skill goes into the first empty slot in <see cref="SkillSlots"/>, if there is one.
+	/// </summary>
 	/// <param name="skill">The skill's key.</param>
-	public void LearnSkill(string skill)
+	/// <param name="equip">Whether a newly learned skill goes into a slot. False only marks the skill as learned.</param>
+	public void LearnSkill(string skill, bool equip = true)
 	{
 		if (string.IsNullOrWhiteSpace(skill))
 			return;
-		Learn(skill);
+		Learn(skill, equip);
 		SkillModelChanged = true;
 		RebuildSkills();
 	}
@@ -174,10 +188,6 @@ public abstract class PartyMember : Actor
 	/// <summary>
 	/// Forgets a skill. Its slots keep it.
 	/// </summary>
-	/// <remarks>
-	/// The learned skills and the slots are the battle's own skills, kept after the preset's skills, which battle changes never remove.<br/>
-	/// Every change rebuilds <see cref="Actor.Skills"/>.
-	/// </remarks>
 	/// <param name="skill">The skill's key.</param>
 	public void ForgetSkill(string skill)
 	{
@@ -189,10 +199,6 @@ public abstract class PartyMember : Actor
 	/// <summary>
 	/// Puts a skill in a battle slot.
 	/// </summary>
-	/// <remarks>
-	/// The learned skills and the slots are the battle's own skills, kept after the preset's skills, which battle changes never remove.<br/>
-	/// Every change rebuilds <see cref="Actor.Skills"/>.
-	/// </remarks>
 	/// <param name="slot">The slot, from 0. A slot past the end adds empty slots up to it.</param>
 	/// <param name="skill">The skill's key. Can include an unlearned skill.</param>
 	public void EquipSkill(int slot, string skill)
@@ -212,9 +218,7 @@ public abstract class PartyMember : Actor
 	/// Empties a battle slot, and learns its skill again unless <paramref name="relearn"/> is false.
 	/// </summary>
 	/// <remarks>
-	/// A skill that wasn't learned yet can land in another empty slot when it's learned again.<br/>
-	/// The learned skills and the slots are the battle's own skills, kept after the preset's skills, which battle changes never remove.<br/>
-	/// Every change rebuilds <see cref="Actor.Skills"/>.
+	/// A skill that wasn't learned yet can land in another empty slot when it's learned again.
 	/// </remarks>
 	/// <param name="slot">The slot, from 0. A slot past the end adds empty slots up to it.</param>
 	/// <param name="relearn">Whether the slot's skill is learned again before the slot empties.</param>
@@ -235,38 +239,30 @@ public abstract class PartyMember : Actor
 	}
 
 	/// <summary>
-	/// Marks skills as already learned, without equipping them.
+	/// The skill ID of this party member's basic attack, used by ATTACK.
 	/// </summary>
 	/// <remarks>
-	/// The learned skills and the slots are the battle's own skills, kept after the preset's skills, which battle changes never remove.<br/>
-	/// Every change rebuilds <see cref="Actor.Skills"/>.
+	/// Follows attack changes in battle.<br/>
+	/// Null or blank when the preset has no attack skill. ATTACK then uses the first of <see cref="EquippedSkills"/>.
 	/// </remarks>
-	/// <param name="skills">The skills' keys.</param>
-	public void SeedLearnedSkills(params string[] skills)
+	public string AttackSkill => PresetSkills[0];
+
+	internal void SetAttackSkill(string skill)
 	{
-		foreach (string skill in skills ?? [])
-		{
-			if (!string.IsNullOrWhiteSpace(skill) && !Learned.Contains(skill))
-				Learned.Add(skill);
-		}
+		PresetSkills[0] = skill;
 		SkillModelChanged = true;
 		RebuildSkills();
 	}
 
-	internal void SetAttackSkill(string skill)
+	internal void RestoreAttackSkill()
 	{
-		AttackSkill = skill;
-		SkillModelChanged = true;
-		RebuildSkills();
+		SetAttackSkill(InitialSkills[0]);
 	}
 
 	internal void ResetSkillModel()
 	{
-		AttackSkill = EquippedSkills is { Length: > 0 } ? EquippedSkills[0] : null;
 		PresetSkills.Clear();
 		PresetSkills.AddRange(InitialSkills);
-		if (EquippedSkills != null)
-			PresetSkills.AddRange(EquippedSkills.Skip(1).Where(s => !string.IsNullOrWhiteSpace(s)));
 		Learned.Clear();
 		Slots.Clear();
 		Slots.AddRange(new string[4]);
@@ -274,12 +270,12 @@ public abstract class PartyMember : Actor
 		RebuildSkills(true);
 	}
 
-	private void Learn(string skill)
+	private void Learn(string skill, bool equip = true)
 	{
 		if (Learned.Contains(skill))
 			return;
 		Learned.Add(skill);
-		int empty = Slots.IndexOf(null);
+		int empty = equip ? Slots.IndexOf(null) : -1;
 		if (empty >= 0)
 			Slots[empty] = skill;
 	}
@@ -293,7 +289,7 @@ public abstract class PartyMember : Actor
 	private void RebuildSkills(bool report = false)
 	{
 		Skills.Clear();
-		foreach (string s in PresetSkills.Prepend(AttackSkill).Concat(Slots))
+		foreach (string s in PresetSkills.Concat(Slots))
 		{
 			if (string.IsNullOrWhiteSpace(s))
 				continue;
@@ -330,24 +326,15 @@ public abstract class PartyMember : Actor
 			else
 				Skills.TryAdd(entry.Key, entry.Value);
 		}
-		for (int i = 0; i < PresetSkills.Count; i++)
+		foreach (List<string> skills in new[] { PresetSkills, Slots })
 		{
-			if (PresetSkills[i] == from)
-				PresetSkills[i] = to;
+			for (int i = 0; i < skills.Count; i++)
+			{
+				if (skills[i] == from)
+					skills[i] = to;
+			}
 		}
-		for (int i = 0; i < Slots.Count; i++)
-		{
-			if (Slots[i] == from)
-				Slots[i] = to;
-		}
-		if (AttackSkill == from)
-			AttackSkill = to;
 		SkillModelChanged = true;
-	}
-
-	internal void RestoreEquippedSkills()
-	{
-		ResetSkillModel();
 	}
 
 	/// <summary>
@@ -426,12 +413,19 @@ public abstract class PartyMember : Actor
 	/// <summary>
 	/// A list of skill IDs that this actor has equipped. The first one is the basic attack, used by ATTACK.
 	/// </summary>
-	public string[] EquippedSkills { get; protected set; }
+	/// <remarks>
+	/// Shorthand for <see cref="Actor.Skills"/>, meaning this will follow any skill changes made in battle.
+	/// </remarks>
+	public string[] EquippedSkills => [.. Skills.Keys];
 	/// <summary>
 	/// A list of Weapons that this actor can equip in the base game.<br/>
 	/// Mainly used for the "Filter Equippable" setting in the editor.
 	/// </summary>
 	public virtual string[] EquippableWeapons { get; protected set; } = [];
+	/// <summary>
+	/// The skill ID the editor fills in as this party member's attack. Null for none.
+	/// </summary>
+	public virtual string DefaultAttackSkill => null;
 	/// <summary>
 	/// A list of invalid emotion ids this party member cannot feel. Used in <see cref="IsEmotionValid(Emotion)"/>
 	/// </summary>

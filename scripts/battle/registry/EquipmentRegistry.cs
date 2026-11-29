@@ -21,7 +21,8 @@ internal static class EquipmentRegistry
 		Equipment["Fly Swatter"] = new Equipment("Fly Swatter", [new StatBonus(StatType.ATK, 1), new StatBonus(StatType.HIT, 1000)]);
 		Equipment["Steak Knife"] = new Equipment("Steak Knife", [new StatBonus(StatType.ATK, 30), new StatBonus(StatType.HIT, 25)]);
 		Equipment["Hands"] = new Equipment("Hands", [new StatBonus(StatType.ATK, 2), new StatBonus(StatType.HIT, 95)]);
-		// potential todo: other violin variants?
+		Equipment["Violin (Smashed)"] = new Equipment("Violin", [new StatBonus(StatType.ATK, 1), new StatBonus(StatType.HIT, 1000)]);
+		Equipment["Violin (Broken)"] = new Equipment("Violin", [new StatBonus(StatType.ATK, 8), new StatBonus(StatType.HIT, 1000)]);
 		Equipment["Violin"] = new Equipment("Violin", [new StatBonus(StatType.ATK, 14), new StatBonus(StatType.HIT, 1000)]);
 
 		Equipment["Stuffed Toy"] = new Equipment("Stuffed Toy", [new StatBonus(StatType.ATK, 4), new StatBonus(StatType.HIT, 100)]);
@@ -71,15 +72,20 @@ internal static class EquipmentRegistry
 		#endregion
 
 		#region CHARMS
-		// TODO: missing charms (special behavior/unused): unused charms
+		Equipment["3D Glasses"] = new Equipment("3D Glasses", new StatBonus(StatType.DEF, 3), true);
 		Equipment["3-leaf Clover"] = new Equipment("3-leaf Clover", new StatBonus(StatType.LCK, 3), true);
 		Equipment["4-leaf Clover"] = new Equipment("4-leaf Clover", [new StatBonus(StatType.MaxHP, 4), new StatBonus(StatType.LCK, 4)], true);
 		Equipment["5-leaf Clover"] = new Equipment("5-leaf Clover", true).WithApplyEffect(() =>
 		{
 			return [new StatBonus(StatType.LCK, 2 + BattleManager.Instance.Energy)];
 		});
+		Equipment["Baby Chicken"] = new Equipment("Baby Chicken", [new StatBonus(StatType.MaxHP, 30)], true).WithStartOfBattleEffect(actor =>
+		{
+			BattleManager.Instance.MakeEmotionTier(actor, "happy", 1, true);
+			return Task.CompletedTask;
+		});
 		Equipment["Backpack"] = new Equipment("Backpack", new StatBonus(StatType.DEF, 2), true);
-		Equipment["Baseball Cap"] = new Equipment("Baseball Cap", new StatBonus(StatType.DEF, 10), true);
+		Equipment["Baseball Cap"] = new Equipment("Baseball Cap", [new StatBonus(StatType.DEF, 10), new StatBonus(StatType.SPD, 15)], true);
 		Equipment["Binoculars"] = new Equipment("Binoculars", [new StatBonus(StatType.DEF, 2), new StatBonus(StatType.HIT, 200)], true);
 		Equipment["Blanket"] = new Equipment("Blanket", [new StatBonus(StatType.MaxHP, 10), new StatBonus(StatType.DEF, 1)], true);
 		Equipment["Bow Tie"] = new Equipment("Bow Tie", new StatBonus(StatType.DEF, 4), true);
@@ -87,9 +93,11 @@ internal static class EquipmentRegistry
 		Equipment["Breadphones"] = new Equipment("Breadphones", [new StatBonus(StatType.MaxHP, 10), new StatBonus(StatType.DEF, 5)], true);
 		Equipment["Bubble Wrap"] = new Equipment("Bubble Wrap", new StatBonus(StatType.DEF, 3), true);
 		Equipment["Bunny Ears"] = new Equipment("Bunny Ears", [new StatBonus(StatType.DEF, 3), new StatBonus(StatType.SPD, 12)], true);
+		Equipment["Cactus"] = new Equipment("Cactus", [new StatBonus(StatType.ATK, 3), new StatBonus(StatType.DEF, 3)], true);
 		Equipment["Cat Ears"] = new Equipment("Cat Ears", [new StatBonus(StatType.DEF, 1), new StatBonus(StatType.SPD, 10)], true);
 		Equipment["Cellphone"] = new Equipment("Cellphone", new StatBonus(StatType.DEF, 10), true);
 		Equipment["Cool Glasses"] = new Equipment("Cool Glasses", [new StatBonus(StatType.ATK, 5), new StatBonus(StatType.DEF, 5)], true);
+		Equipment["Bottle Cap"] = new Equipment("Bottle Cap", new StatBonus(StatType.MaxHP, 10), true);
 		Equipment["Cough Mask"] = new Equipment("Cough Mask", [new StatBonus(StatType.MaxHP, 25), new StatBonus(StatType.MaxJuice, 25), 
 			new StatBonus(StatType.ATK, 10), new StatBonus(StatType.DEF, 10), 
 			new StatBonus(StatType.SPD, 10), new StatBonus(StatType.LCK, 10)], true);
@@ -100,10 +108,15 @@ internal static class EquipmentRegistry
 		});
 		Equipment["Eye Patch"] = new Equipment("Eye Patch", [new StatBonus(StatType.ATK, 7), new StatBonus(StatType.HIT, -25)], true);
 		Equipment["Faux Tail"] = new Equipment("Faux Tail", new StatBonus(StatType.SPD, 15), true);
-		Equipment["Fedora"] = new Equipment("Fedora", new StatBonus(StatType.DEF, 5), true);
+		Equipment["Fedora"] = new Equipment("Fedora", [new StatBonus(StatType.DEF, 5), new StatBonus(StatType.LCK, 5)], true);
 		Equipment["Finger"] = new Equipment("Finger", [new StatBonus(StatType.ATK, 10), new StatBonus(StatType.DEF, -5)], true).WithStartOfBattleEffect(actor =>
 		{
 			BattleManager.Instance.MakeEmotionTier(actor, "angry", 1, true);
+			return Task.CompletedTask;
+		});
+		Equipment["Flower Clip"] = new Equipment("Flower Clip", [new StatBonus(StatType.DEF, 2)], true).WithStartOfBattleEffect(actor =>
+		{
+			BattleManager.Instance.MakeEmotionTier(actor, "happy", 1, true);
 			return Task.CompletedTask;
 		});
 		Equipment["Fox Tail"] = new Equipment("Fox Tail", true).WithApplyEffect(() =>
@@ -121,7 +134,7 @@ internal static class EquipmentRegistry
 			BattleManager.Instance.MakeEmotionTier(actor, "happy", 1, true);
 			return Task.CompletedTask;
 		});
-		Equipment["High Heels"] = new Equipment("High Heels", [new StatBonus(StatType.ATK, 10), new StatBonus(StatType.SPD, 10)], true);
+		Equipment["High Heels"] = new Equipment("High Heels", [new StatBonus(StatType.ATK, 10), new StatBonus(StatType.SPD, -10)], true);
 		Equipment["Homework"] = new Equipment("Homework", true).WithStartOfBattleEffect(actor =>
 		{
 			BattleManager.Instance.MakeEmotionTier(actor, "sad", 1, true);
@@ -131,6 +144,13 @@ internal static class EquipmentRegistry
 		{
 			return [new StatBonus(StatType.DEF, 2 + BattleManager.Instance.Energy)];
 		});
+		// VANILLA BUG: while not necessarily a bug since this is unused, this charm will always prevent the wearer from dying
+		// the state does not check if the effect has been triggered already like plot armor does
+		Equipment["Lucky Token"] = new Equipment("Lucky Token", new StatBonus(StatType.LCK, 10), true).WithStartOfBattleEffect(actor =>
+		{
+			actor.AddStatModifier("LuckyToken");
+			return Task.CompletedTask;
+		});
 		Equipment["Magical Bean"] = new Equipment("Magical Bean", true).WithStartOfBattleEffect(actor =>
 		{
 			EmotionGroup rolled = RollRandomEmotionGroup();
@@ -138,7 +158,11 @@ internal static class EquipmentRegistry
 				BattleManager.Instance.MakeEmotionTier(actor, rolled.Id, 1, true);
 			return Task.CompletedTask;
 		});
+		Equipment["Monocle"] = new Equipment("Monocle", [new StatBonus(StatType.MaxHP, 1), new StatBonus(StatType.MaxJuice, 1),
+			new StatBonus(StatType.ATK, 1), new StatBonus(StatType.DEF, 1), new StatBonus(StatType.SPD, 1), new StatBonus(StatType.LCK, 1), new StatBonus(StatType.HIT, 1)], true);
+		Equipment["Mustache"] = new Equipment("Mustache", [new StatBonus(StatType.ATK, 5), new StatBonus(StatType.LCK, 10)], true);
 		Equipment["Onion Ring"] = new Equipment("Onion Ring", [new StatBonus(StatType.MaxHP, 20), new StatBonus(StatType.MaxJuice, 20)], true);
+		Equipment["Oven Mitts"] = new Equipment("Oven Mitts", [new StatBonus(StatType.MaxHP, 30), new StatBonus(StatType.DEF, 13)], true);
 		Equipment["Paper Bag"] = new Equipment("Paper Bag", [new StatBonus(StatType.MaxHP, 40), new StatBonus(StatType.DEF, 13)], true).WithImmunityToAllEmotions("stressed");
 		Equipment["Hector"] = new Equipment("Hector", true);
 		Equipment["Pretty Bow"] = new Equipment("Pretty Bow", [new StatBonus(StatType.MaxHP, 50), new StatBonus(StatType.ATK, 10), new StatBonus(StatType.DEF, 3)], true);
@@ -182,12 +206,14 @@ internal static class EquipmentRegistry
 		Equipment["Sunscreen"] = new Equipment("Sunscreen", new StatBonus(StatType.MaxHP, 15), true);
 		Equipment["Rake"] = new Equipment("Rake", new StatBonus(StatType.ATK, 3), true);
 		Equipment["Scarf"] = new Equipment("Scarf", new StatBonus(StatType.DEF, 3), true);
+		Equipment["Teddy Bear"] = new Equipment("Teddy Bear", new StatBonus(StatType.DEF, 5), true);
 		Equipment["Cotton Ball"] = new Equipment("Cotton Ball", [new StatBonus(StatType.DEF, 1), new StatBonus(StatType.SPD, 3)], true);
 		Equipment["Flashlight"] = new Equipment("Flashlight", new StatBonus(StatType.DEF, 4), true);
 		Equipment["Universal Remote"] = new Equipment("Universal Remote", [new StatBonus(StatType.MaxHP, 10), new StatBonus(StatType.MaxJuice, 10), 
 			new StatBonus(StatType.ATK, 5), new StatBonus(StatType.DEF, 5), new StatBonus(StatType.SPD, 5), new StatBonus(StatType.LCK, 5)], true);
 		Equipment["TV Remote"] = new Equipment("TV Remote", [new StatBonus(StatType.MaxHP, 5), new StatBonus(StatType.DEF, 2)], true);
 		Equipment["Flower Crown"] = new Equipment("Flower Crown", [new StatBonus(StatType.MaxHP, 100), new StatBonus(StatType.MaxJuice, 25)], true);
+		Equipment["Chimera Keychain"] = new Equipment("Chimera Keychain", new StatBonus(StatType.LCK, 5), true);
 		Equipment["Tulip Hairstick"] = new Equipment("Tulip Hairstick", new StatBonus(StatType.MaxHP, 50), true);
 		Equipment["Gladiolus Hairband"] = new Equipment("Gladiolus Hairband", [new StatBonus(StatType.ATK, 10), new StatBonus(StatType.LCK, 10), new StatBonus(StatType.HIT, 100)], true);
 		Equipment["Cactus Hairclip"] = new Equipment("Cactus Hairclip", [new StatBonus(StatType.DEF, 15), new StatBonus(StatType.MaxHP, 15)], true);

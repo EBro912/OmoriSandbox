@@ -52,6 +52,9 @@ internal partial class PlayingAnimation : Node2D
 
 	private void DrawCells(CanvasItem canvas, bool additive)
 	{
+		if (CurrentFrame >= Animation.FrameCount)
+			return;
+		
 		foreach (Frame frame in Animation.GetFrame(CurrentFrame))
 		{
 			if (frame.Additive != additive) continue;
