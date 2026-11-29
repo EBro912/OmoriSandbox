@@ -68,7 +68,9 @@ internal sealed class OmoriSomethingTroop
         OmoriSomethingTroop troop = new(host);
         await FearPages.BlackStart(255);
         PartyMember standIn = StandIn;
-        standIn.SeedLearnedSkills("CalmDown", "Focus", "Persist");
+        standIn.LearnSkill("CalmDown", equip: false);
+        standIn.LearnSkill("Focus", equip: false);
+        standIn.LearnSkill("Persist", equip: false);
         for (int slot = 1; slot <= 4; slot++)
             standIn.UnequipSkill(slot);
         // VANILLA BUG: S1099 "Basil_Battle" is never cleared after the BASIL fight, so Release Stress at 10 ENERGY can soft-lock this fight

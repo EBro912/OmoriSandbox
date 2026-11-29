@@ -38,7 +38,7 @@ internal sealed class SomethingInTheWalls : Enemy
     {
         AnimationManager.Instance.TintScreen(-255, -255, -255, 0);
         PartyMember sunny = FearPages.Sunny;
-        sunny.SeedLearnedSkills("CalmDown");
+        sunny.LearnSkill("CalmDown", equip: false);
         sunny.EquipSkill(0, "CalmDown");
         for (int slot = 1; slot <= 4; slot++)
             sunny.UnequipSkill(slot);

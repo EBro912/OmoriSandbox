@@ -46,7 +46,8 @@ internal sealed class SomethingInTheWater : Enemy
         AnimationManager.Instance.TintScreen(-255, -255, -255, 255);
         AddStatModifier("Immune", silent: true);
         PartyMember sunny = FearPages.Sunny;
-        sunny.SeedLearnedSkills("CalmDown", "Focus");
+        sunny.LearnSkill("CalmDown", equip: false);
+        sunny.LearnSkill("Focus", equip: false);
         for (int slot = 0; slot <= 4; slot++)
             sunny.UnequipSkill(slot);
         AnimationManager.Instance.TintScreen(-255, -255, -255, 255, 1 / 60f);

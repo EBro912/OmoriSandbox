@@ -22,4 +22,5 @@ internal sealed class Aubrey : PartyMember
     public override bool IsRealWorld => false;
     private static readonly string[] EquippableWeaponsData = ["Stuffed Toy", "Comet Hammer", "Body Pillow", "Pool Noodle", "Cool Noodle", "Hero's Trophy", "Mailbox", "Baguette", "Sweetheart Bust", "Baseball Bat"];
     public override string[] EquippableWeapons => EquippableWeaponsData;
+    public override string DefaultAttackSkill => "AAttack";
 }

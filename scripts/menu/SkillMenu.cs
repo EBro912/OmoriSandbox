@@ -63,15 +63,10 @@ internal partial class SkillMenu : PagedMenu
 		Actor = actor;
 		foreach (var s in actor.Skills.Where(x => !x.Value.Hidden))
 		{
-			if (actor.EquippedSkills == null || actor.EquippedSkills.Length == 0)
-			{
-				GD.PrintErr($"Actor {actor.Name} has no equipped skills.");
-				break;
-			}
 			// since Actor.Skills is a dictionary, we need to check here if the skill is the PartyMember's attack skill,
 			// i.e. the first one in their skill list
 			// OrderedDictionary doesn't accept types for whatever reason...
-			if (s.Key == actor.EquippedSkills[0])
+			if (s.Key == actor.AttackSkill)
 				continue;
 			Skills.Add(s.Value);
 		}

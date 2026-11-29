@@ -1,5 +1,3 @@
-using OmoriSandbox.Actors;
-
 namespace OmoriSandbox.Battle.Modifier;
 
 /// <summary>
@@ -11,7 +9,7 @@ public sealed class EncoreStatModifier : StatModifier
     public EncoreStatModifier(int turns) : base(turns) {}
 
     /// <inheritdoc/>
-    public override void OverrideJuiceCost(ref int juice, Actor actor)
+    public override void OverrideJuiceCost(ref int juice)
     {
         juice = 0;
     }

@@ -21,4 +21,5 @@ internal sealed class Basil : PartyMember
     public override bool IsRealWorld => false;
     private static readonly string[] EquippableWeaponsData = ["Garden Shears"];
     public override string[] EquippableWeapons => EquippableWeaponsData;
+    public override string DefaultAttackSkill => "BAttack";
 }

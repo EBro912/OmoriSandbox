@@ -34,7 +34,9 @@ internal sealed class BasilEnemy : Enemy
         AnimationManager animation = AnimationManager.Instance;
         await FearPages.BlackStart(0);
         PartyMember standIn = FearPages.Sunny;
-        standIn.SeedLearnedSkills("CalmDown", "Focus", "Persist");
+        standIn.LearnSkill("CalmDown", equip: false);
+        standIn.LearnSkill("Focus", equip: false);
+        standIn.LearnSkill("Persist", equip: false);
         for (int slot = 0; slot <= 4; slot++)
             standIn.UnequipSkill(slot);
         FearPages.LearnBrokenSkills(standIn);

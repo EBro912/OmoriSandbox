@@ -34,4 +34,5 @@ internal class ModdedPartyMember : PartyMember
 
     public override bool HasPlotArmor => JsonActor.PlotArmor;
     public override string[] EquippableWeapons => JsonActor.EquippableWeapons ?? [];
+    public override string DefaultAttackSkill => JsonActor.DefaultAttackSkill;
 }

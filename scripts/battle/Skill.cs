@@ -68,7 +68,7 @@ public class Skill : BattleAction
 		int cost = BaseCost;
 		foreach (StatModifier modifier in actor.StatModifiers.Values)
 		{
-			modifier.OverrideJuiceCost(ref cost, actor);
+			modifier.OverrideJuiceCost(ref cost);
 		}
 
 		return cost;
@@ -99,7 +99,7 @@ public class Skill : BattleAction
 		double rate = (double)(decimal)BaseHPCostRate;
 		int hp = (int)Math.Floor(Math.Max(0d, BaseHPCost + actor.CurrentStats.MaxHP * rate));
 		foreach (StatModifier modifier in actor.StatModifiers.Values)
-			modifier.OverrideHPCost(ref hp, actor);
+			modifier.OverrideHPCost(ref hp);
 		return hp;
 	}
 
@@ -115,7 +115,7 @@ public class Skill : BattleAction
 	{
 		int energy = BaseEnergyCost;
 		foreach (StatModifier modifier in actor.StatModifiers.Values)
-			modifier.OverrideEnergyCost(ref energy, actor);
+			modifier.OverrideEnergyCost(ref energy);
 		return energy;
 	}
 

@@ -22,8 +22,9 @@ internal sealed class SunnyAlt : PartyMember
     private static readonly int[] SPDTreeData = [66];
     public override int[] SPDTree => SPDTreeData;
     public override int BaseLuck => 5;
-    private static readonly string[] EquippableWeaponsData = ["Violin"];
+    private static readonly string[] EquippableWeaponsData = ["Violin (Smashed)", "Violin (Broken)", "Violin"];
     public override string[] EquippableWeapons => EquippableWeaponsData;
+    public override string DefaultAttackSkill => "SRWAltAttack";
     private static readonly string[] InvalidStatesData = ["happy", "ecstatic", "manic", "depressed", "miserable", "enraged", "furious"];
     public override string[] InvalidStates => InvalidStatesData;
     public override bool IsRealWorld => true;

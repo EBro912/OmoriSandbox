@@ -12,11 +12,11 @@ public class ButteredStatModifier : StatModifier
     public ButteredStatModifier() : base(3, new StatBonus(StatType.SPD, 1.25f)) { }
 
     // recover 5% HEART at the start of each turn
-    public override void OnStartOfTurn(Actor actor)
+    public override void OnStartOfTurn()
     {
-        int heal = (int)Math.Round(actor.CurrentStats.MaxHP * 0.05f, MidpointRounding.AwayFromZero);
-        heal = actor.Heal(heal);
-        BattleManager.Instance.SpawnDamageNumber(heal, actor, DamageType.Heal);
+        int heal = (int)Math.Round(Actor.CurrentStats.MaxHP * 0.05f, MidpointRounding.AwayFromZero);
+        heal = Actor.Heal(heal);
+        BattleManager.Instance.SpawnDamageNumber(heal, Actor, DamageType.Heal);
     }
 
     // incoming attacks "slide off", reducing damage taken by 10%

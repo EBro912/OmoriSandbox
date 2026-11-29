@@ -24,4 +24,5 @@ internal sealed class Omori : PartyMember
     public override bool HasPlotArmor => true;
     private static readonly string[] EquippableWeaponsData = ["Shiny Knife", "Knife", "Dull Knife", "Rusty Knife", "Red Knife"];
     public override string[] EquippableWeapons => EquippableWeaponsData;
+    public override string DefaultAttackSkill => "OAttack";
 }

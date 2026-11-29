@@ -24,12 +24,12 @@ internal sealed class PersistentPlotArmorStatModifier : StatModifier
             Respond(context.Target);
     }
 
-    public override void OnStartOfTurn(Actor actor)
+    public override void OnStartOfTurn()
     {
         if (!PlayedFace)
             return;
         PlayedFace = false;
-        actor.ClearAnimation();
+        Actor.ClearAnimation();
     }
 
     private void Respond(Actor actor)

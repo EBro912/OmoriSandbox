@@ -70,6 +70,26 @@ internal static class ItemsRegistry
 		AddComboSnack("Tomato", "You say tomato, I say tomato.\nHeals 100 HEART and 50 JUICE.", 100, 50, 57);
 		AddComboSnack("Combo Meal", "What more could you ask for?\nHeals 250 HEART and 100 JUICE.", 250, 100, 65);
 
+		Items["Mari's Cookie"] = new Item(
+			name: "MARI'S COOKIE",
+			description: "Your favorite cookie.\nMade with MARI's love.",
+			target: SkillTarget.Ally,
+			effect: async (self, target) =>
+			{
+				BattleLogManager.Instance.QueueMessage(self, target, "[actor] uses MARI'S COOKIE!");
+				// VANILLA BUG: heals by the user's max HEART instead of the target's
+				int heal = self.CurrentStats.MaxHP;
+				if (BattleManager.Instance.PartyHasLivingWeapon("Frying Pan", "Ol' Reliable"))
+					heal = BattleManager.RoundHealing(heal * 1.5);
+				heal = target.Heal(heal);
+				BattleManager.Instance.SpawnDamageNumber(heal, target, DamageType.Heal);
+				BattleLogManager.Instance.QueueMessage(self, target, $"[target] recovered {heal} HEART!");
+				await Task.CompletedTask;
+			},
+			spritesheetPath: "res://assets/system/itemConsumables.png",
+			spriteIndex: 53
+		);
+
 		Items["Grape Soda"] = new Item(
 			name: "GRAPE SODA",
 			description: "Objectively the best soda.\nHeals 80% of JUICE.",
@@ -114,6 +134,21 @@ internal static class ItemsRegistry
 			   AnimationManager.Instance.PlayAnimation(215, target);
 			   // ☐☐☐ uses emotion due to an oversight
 			   BattleManager.Instance.Heal(self, target, () => 50, 0f);
+			   await Task.CompletedTask;
+		   },
+		   spritesheetPath: "res://assets/system/itemConsumables.png",
+		   spriteIndex: 0
+	   );
+
+		Items["☐☐ ☐☐"] = new Item(
+		   name: "☐☐ ☐☐",
+		   description: "☐☐ ☐☐☐☐ ☐☐ ☐☐☐☐ ☐☐",
+		   target: SkillTarget.Ally,
+		   effect: async (self, target) =>
+		   {
+			   BattleLogManager.Instance.QueueMessage(self, target, "[actor] uses ☐☐ ☐☐!");
+			   AnimationManager.Instance.PlayAnimation(215, target);
+			   BattleManager.Instance.Heal(self, target, () => 100, 0f);
 			   await Task.CompletedTask;
 		   },
 		   spritesheetPath: "res://assets/system/itemConsumables.png",
@@ -247,7 +282,39 @@ internal static class ItemsRegistry
 		   spriteIndex: 82
 		);
 
-		// TODO: faraway town snacks
+		AddFarawaySnack("Candy (Faraway)", "A child's favorite food. Sweet!", 1, 17,
+			"The [color=#5bd863]CANDY[/color] had a chewy texture and fruity flavor.");
+		AddFarawaySnack("Donut (Faraway)", "Circular bread with a hole in it.", 2, 48,
+			"The [color=#5bd863]DONUT[/color] had a soft fluffy texture and was very sugary.");
+		AddFarawaySnack("Salad", "Grass in a bowl.", 3, 80,
+			"The [color=#5bd863]SALAD[/color] tasted like grass.");
+		AddFarawaySnack("Bread (Faraway)", "A slice of bread.", 3, 68,
+			"The [color=#5bd863]BREAD[/color] was fragrant and crispy... and kind of addicting?");
+		AddFarawaySnack("Chocolate (Faraway)", "Chocolate!? Yes. Chocolate.", 3, 40,
+			"The [color=#5bd863]CHOCOLATE[/color] was a bit creamy and a bit nutty. It melted in your mouth.");
+		AddFarawaySnack("Hamburger", "A CHEESEBURGER without the cheese.", 4, 32,
+			"The [color=#5bd863]HAMBURGER[/color]'s ingredients blended together flawlessly. All it was missing was cheese.");
+		AddFarawaySnack("Pizza Slice (Faraway)", "1/8th of a WHOLE PIZZA.", 5, 16,
+			"The [color=#5bd863]PIZZA SLICE[/color] was hot and covered in cheese. You wish you had more...");
+		AddFarawaySnack("Hero Sandwich", "HERO's favorite food.", 5, 78,
+			"The [color=#5bd863]HERO SANDWICH[/color] boasted the perfect mix of meats and veggies. Wow...", favoriteOf: self => self is HeroRW);
+		AddFarawaySnack("Caramel Apple", "Apples dipped in caramel. Half healthy.", 5, 74,
+			"The [color=#5bd863]CARAMEL APPLE[/color] was sticky and sweet, yet crunchy and sour.");
+		AddFarawaySnack("Whole Pizza (Faraway)", "8/8ths of a WHOLE PIZZA.", 10, 41,
+			"The [color=#5bd863]WHOLE PIZZA[/color] was hot and covered in cheese. This was the perfect amount.");
+		AddFarawaySnack("Pie", "Crust with stuffing.", 10, 21,
+			"The [color=#5bd863]PIE[/color]'s buttery crust perfectly complemented the fruity filling.");
+		AddFarawaySnack("Slice of Cake", "A slice of celebratory frosted bread.", 15, 81,
+			"The [color=#5bd863]SLICE OF CAKE[/color] was small and humble, but rich.");
+
+		AddFarawaySnack("Tasty Soda (Faraway)", "Tasty soda for thirsty people.", 3, 3,
+			"The [color=#5bd863]TASTY SODA[/color] had a fizzy and nostalgic taste that flooded your mouth.", juice: true);
+		AddFarawaySnack("Orange Joe", "KEL's favorite soda. Orange-flavored\ncoffee.", 3, 55,
+			"The [color=#5bd863]ORANGE JUICE[/color] and [color=#5bd863]COFFEE[/color] combination created a questionable flavor.", juice: true, favoriteOf: self => self is KelRW);
+		AddFarawaySnack("Apple Juice (Faraway)", "Apparently better than ORANGE JUICE.", 5, 42,
+			"The [color=#5bd863]APPLE JUICE[/color] was truly made from the ripest of apples.", juice: true);
+		AddFarawaySnack("Orange Juice (Faraway)", "Apparently better than APPLE JUICE.", 5, 35,
+			"The [color=#5bd863]ORANGE JUICE[/color] was truly made from the freshest of oranges.", juice: true);
 
 		#endregion
 
@@ -470,6 +537,43 @@ internal static class ItemsRegistry
 			spritesheetPath: "res://assets/system/itemConsumables.png",
 			spriteIndex: 83
 		);
+
+		Items["Bandage"] = new Item(
+			name: "BANDAGE",
+			description: "From OTHERMART PHARMACY.\nHeals 50 HEART.",
+			target: SkillTarget.Ally,
+			effect: async (self, target) =>
+			{
+				BattleLogManager.Instance.QueueMessage(self, target, "[actor] uses BANDAGE!");
+				AnimationManager.Instance.PlayAnimation(114, target);
+				BattleManager.Instance.Heal(self, target, () => 50, 0f);
+				await Task.CompletedTask;
+			},
+			isToy: true,
+			priority: 1000,
+			spritesheetPath: "res://assets/system/itemConsumables.png",
+			spriteIndex: 72
+		);
+
+		Items["First Aid Kit"] = new Item(
+			name: "FIRST AID KIT",
+			description: "From OTHERMART PHARMACY.\nHeals 150 HEART.",
+			target: SkillTarget.Ally,
+			effect: async (self, target) =>
+			{
+				BattleLogManager.Instance.QueueMessage(self, target, "[actor] uses FIRST AID KIT!");
+				BattleLogManager.Instance.QueueMessage(self, target, "[actor] tends to [target]!");
+				await Wait.Frames(12);
+				Task animation = AnimationManager.Instance.WaitForAnimation(114, target);
+				BattleManager.Instance.Heal(self, target, () => 150, 0f);
+				await Wait.Frames(12);
+				await animation;
+			},
+			isToy: true,
+			priority: 1000,
+			spritesheetPath: "res://assets/system/itemConsumables.png",
+			spriteIndex: 75
+		);
 		#endregion
 	}
 
@@ -676,6 +780,33 @@ internal static class ItemsRegistry
 		   spritesheetPath: "res://assets/system/itemConsumables.png",
 		   spriteIndex: iconIndex
 	   );
+	}
+
+	private static void AddFarawaySnack(string id, string description, int amount, int iconIndex, string flavor, bool juice = false, Func<Actor, bool> favoriteOf = null)
+	{
+		string name = id.Replace(" (Faraway)", "").ToUpperInvariant();
+		Items[id] = new Item(
+			name: name,
+			description: description,
+			target: SkillTarget.Ally,
+			effect: async (self, target) =>
+			{
+				BattleLogManager.Instance.QueueMessage(self, target, $"[actor] uses {name}!");
+				AnimationManager.Instance.PlayAnimation(juice ? 213 : 212, target);
+				bool happy = favoriteOf != null && favoriteOf(self) && BattleManager.Instance.MakeEmotionTier(self, "happy", 1, true);
+				if (juice)
+					BattleManager.Instance.HealJuice(self, target, () => amount);
+				else
+					BattleManager.Instance.Heal(self, target, () => amount, 0f);
+				if (happy && self == target)
+					BattleLogManager.Instance.QueueMessage(self.CurrentEmotion.FeelsMessage(self.Name));
+				await BattleLogManager.Instance.WaitForBattleLog();
+				await Wait.Frames(90);
+				await DialogueManager.Instance.ShowMessage(flavor);
+			},
+			spritesheetPath: "res://assets/system/itemConsumables.png",
+			spriteIndex: iconIndex
+		);
 	}
 
 	/// <summary>

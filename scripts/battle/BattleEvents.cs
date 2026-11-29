@@ -78,17 +78,28 @@ public sealed class DamageDealtEventArgs : EventArgs
     public bool Critical { get; }
 
     /// <summary>
+    /// How effective the hit's element was against the target's emotion: 1 for a moving hit, -1 for a dull hit, 0 otherwise.
+    /// Always 0 when the hit dealt no damage, like <see cref="Critical"/>, and when the attack ignores emotion.
+    /// </summary>
+    /// <remarks>
+    /// This is the value the damage was calculated with. The "moving"/"dull" battle log line and sound check the emotions again after the hit's own effects,
+    /// so they can disagree with it when the hit changes the target's emotion.
+    /// </remarks>
+    public int Effectiveness { get; }
+
+    /// <summary>
     /// True if this was a juice attack (see <c>BattleManager.DamageJuice</c>), false for a regular HP attack.
     /// </summary>
     public bool JuiceDamage { get; }
 
-    internal DamageDealtEventArgs(Actor attacker, Actor target, int damage, int juiceLost, bool critical, bool juiceDamage)
+    internal DamageDealtEventArgs(Actor attacker, Actor target, int damage, int juiceLost, bool critical, int effectiveness, bool juiceDamage)
     {
         Attacker = attacker;
         Target = target;
         Damage = damage;
         JuiceLost = juiceLost;
         Critical = critical;
+        Effectiveness = effectiveness;
         JuiceDamage = juiceDamage;
     }
 }
@@ -205,6 +216,34 @@ public sealed class ActionEventArgs : EventArgs
         Actor = actor;
         Action = action;
         Targets = targets;
+    }
+}
+
+/// <summary>
+/// Event arguments for <see cref="BattleManager.CommandSelected"/> and <see cref="BattleManager.CommandCanceled"/>.
+/// </summary>
+public sealed class CommandEventArgs : EventArgs
+{
+    /// <summary>
+    /// The party member the command belongs to.
+    /// </summary>
+    public PartyMember Member { get; }
+
+    /// <summary>
+    /// The command, with its action and targets.
+    /// </summary>
+    public BattleCommand Command { get; }
+
+    /// <summary>
+    /// Which of the member's commands this turn it is, starting at 0.
+    /// </summary>
+    public int Index { get; }
+
+    internal CommandEventArgs(PartyMember member, BattleCommand command, int index)
+    {
+        Member = member;
+        Command = command;
+        Index = index;
     }
 }
 

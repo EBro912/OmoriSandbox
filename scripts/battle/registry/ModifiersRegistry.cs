@@ -91,6 +91,7 @@ internal static class ModifiersRegistry
 		Modifiers.Add("PlutoBuff", () => new StatModifier(new StatBonus(StatType.ATK, 1.5f), new StatBonus(StatType.DEF, 1.5f), new StatBonus(StatType.LCK, 1.5f), new StatBonus(StatType.SPD, 10f)));
 		Modifiers.Add("Encore", () => new EncoreStatModifier(3).WithActionEndTicking());
 		Modifiers.Add("SalesTag", () => new SalesTagStatModifier());
+		Modifiers.Add("LuckyToken", () => new SecondChanceStatModifier(-1).WithBypassRecoverAllRemoval().WithBypassDeathRemoval());
 		Modifiers.Add("Immune", () => new ImmuneStatModifier());
 		Modifiers.Add("ResistPhysical", () => new ResistPhysicalModifier());
 		Modifiers.Add("CherishDialogue", () => new TierStatModifier().WithMaxTier(5).WithBypassRecoverAllRemoval().WithBypassDeathRemoval());
