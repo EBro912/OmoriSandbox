@@ -19,3 +19,9 @@ jobs:
       # the Godot.NET.Sdk resolves from NuGet, so compiling needs no engine download
       - name: Build
         run: dotnet build OmoriSandbox.sln
+
+      - name: Build (Android export configuration)
+        run: dotnet build OmoriSandbox.csproj -c ExportRelease -p:GodotTargetPlatform=android
+
+      - name: Build (iOS export configuration)
+        run: dotnet build OmoriSandbox.csproj -c ExportRelease -p:GodotTargetPlatform=ios

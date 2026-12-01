@@ -10,7 +10,7 @@
 A battle simulator/sandbox for _OMORI_, written in C# for the Godot engine. It aims to recreate the battle system from the game as accurately as possible, allowing users to create any kind of battle scenario they desire.
 
 ## Installation
-Simply download the latest release archive from the "Releases" section and extract the contents to any folder. There are two versions to choose from:
+Download the latest release from the "Releases" section. On Windows and Linux, extract the archive's contents to any folder. There are versions for Windows, Linux, Android and iOS:
 ### For Windows Users:
 Download `OmoriSandbox.zip`.
 
@@ -23,11 +23,21 @@ Download `OmoriSandbox_Linux.zip`.
 
 To run the Sandbox, you can either use the provided `OmoriSandbox.sh` script, or run the `OmoriSandbox.x86_64` executable directly.
 
+### For Android Users
+Download `OmoriSandbox_Android.apk` on your phone or tablet and open it to install it. You may need to allow your browser or file manager to install apps first. As the Android version isn't on Google Play, Android may also ask you to allow apps from unverified developers. See the [Android guide](https://ebro912.gitbook.io/omorisandbox/overview/installation/android) for updating, the controls, and managing presets.
+
+### For iOS Users
+Download `OmoriSandbox_iOS.ipa` and install it with [SideStore](https://sidestore.io) or [AltStore](https://altstore.io). Apps signed with your free Apple account stop working after 7 days unless you refresh them in SideStore/AltStore. The iOS version isn't on the App Store. See the [iOS guide](https://ebro912.gitbook.io/omorisandbox/overview/installation/ios).
+
+The mobile versions need a 64-bit device (Android 7.0 or later, or iOS 15 or later) with about 1 GB of free memory and about 680 MB (Android) 710 MB (iOS) of free space.
+
 ## More Information
 You can visit the [Official Documentation](https://ebro912.gitbook.io/omorisandbox) to read more about how the sandbox works, configuration options, important file paths and folders, and modding.
 
 ## Modding
 As of update v0.8, official modding is now supported! You can read more about creating file driven, JSON, and fully fledged C# mods on the official [Modding Wiki](https://ebro912.gitbook.io/omorisandbox/modding/overview). For C# mods, start with the [C# Modding guide](https://ebro912.gitbook.io/omorisandbox/modding/c-modding), which covers setting up and building your mod.
+
+On Android and iOS, file and JSON mods work, but C# (`.dll`) mods only work on Windows and Linux.
 
 OmoriSandbox will auto-generate a mod called `custom` when first launched. Here, you can place your custom Battlebacks and/or BGM in their respective `battlebacks` and `bgm` folders without having to create a mod yourself. This auto-generated mod behaves exactly as any other mod and can be expanded as you see fit.
 
@@ -46,7 +56,7 @@ If you find a bug or issue while using the Sandbox, please open an issue in the 
 ### Feature Requests
 If there is a feature missing or not fully implemented in the Sandbox that is not listed in the **To-Dos** section, feel free to open an issue in the **Issues** tab. Similar to bug reports, please ensure that you use the proper tags and fill out the issue template as much as you can.
 ### Code Contributions
-If you would like to contribute code to the Sandbox, you must first install the latest **.NET Version** of [Godot](https://godotengine.org/download/).
+If you would like to contribute code to the Sandbox, you must first install the **.NET version** of [Godot 4.8](https://godotengine.org/download/) and the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
 
 After installation, simply clone the repository and open the project folder in Godot. All of the necessary assets should already be available to you. 
 
