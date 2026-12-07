@@ -30,7 +30,5 @@ namespace OmoriSandboxSampleMod
         public override int BaseLuck => 7;
 
         public override string[] InvalidStates => ["miserable", "manic", "furious", "stressed"];
-
-        public override bool IsRealWorld => false;
     }
 }

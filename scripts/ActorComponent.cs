@@ -15,6 +15,8 @@ public abstract partial class ActorComponent : Node
 
 	internal abstract void ShowDamageNumber(int damage, DamageType type, bool critical);
 
+	internal abstract float HalfHeight { get; }
+
 	/// <inheritdoc/>
 	public override void _ExitTree()
 	{

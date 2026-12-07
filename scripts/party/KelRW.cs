@@ -25,7 +25,6 @@ internal sealed class KelRW : PartyMember
     public override int BaseLuck => 15;
     private static readonly string[] InvalidStatesData = ["miserable", "manic", "furious", "stressed"];
     public override string[] InvalidStates => InvalidStatesData;
-    public override bool IsRealWorld => true;
     private static readonly string[] EquippableWeaponsData = ["Basketball (Real World)"];
     public override string[] EquippableWeapons => EquippableWeaponsData;
     public override string DefaultAttackSkill => "KRWAttack";

@@ -127,7 +127,7 @@ public abstract class PartyMember : Actor
 		}
 		CurrentJuice = CurrentStats.MaxJuice;
 
-		string[] equipped = actor.Skills ?? [];
+		string[] equipped = actor.Skills ?? [DefaultAttackSkill ?? "OAttack"];
 		InitialSkills[0] = equipped.FirstOrDefault();
 		InitialSkills.AddRange(Skills.Keys);
 		InitialSkills.AddRange(equipped.Skip(1).Where(s => !string.IsNullOrWhiteSpace(s)));
@@ -425,15 +425,14 @@ public abstract class PartyMember : Actor
 	/// <summary>
 	/// The skill ID the editor fills in as this party member's attack. Null for none.
 	/// </summary>
+	/// <remarks>
+	/// <see cref="BattleManager.SummonPartyMember"/> also equips it when it is given no skills.
+	/// </remarks>
 	public virtual string DefaultAttackSkill => null;
 	/// <summary>
 	/// A list of invalid emotion ids this party member cannot feel. Used in <see cref="IsEmotionValid(Emotion)"/>
 	/// </summary>
 	public abstract string[] InvalidStates { get; }
-	/// <summary>
-	/// If this party member is considered to be a "real world" member. Mainly used to change the UI buttons.
-	/// </summary>
-	public abstract bool IsRealWorld { get; }
 	/// <summary>
 	/// Whether this party member has plot armor enabled.
 	/// </summary>

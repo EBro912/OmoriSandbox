@@ -672,7 +672,7 @@ public abstract class Enemy : Actor
 	/// <remarks>
 	/// Only the first four enemy slots are checked, in order, defeated enemies included. When OBSERVE rolls its multi-target branch,
 	/// the first enemy found logs the line and every living party member is marked, which every enemy's <see cref="HasMultiTargetObserve"/> reads.
-	/// If that enemy is defeated or has escaped, OBSERVE marks nobody. With none in those slots, OBSERVE takes its single-target branch instead.
+	/// If that enemy is defeated or has escaped, OBSERVE marks nobody. With none in those slots, OBSERVE takes its single-target branch instead.<br/>
 	/// </remarks>
 	protected internal virtual bool ObserveHasMulti => false;
 

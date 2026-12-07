@@ -130,6 +130,8 @@ public partial class PartyMemberComponent : ActorComponent
 		QueueDamageNumber(damage, type, critical);
 	}
 
+	internal override float HalfHeight => 82f;
+
 	internal void QueueDamageNumber(int damage, DamageType type, bool critical)
 	{
 		PendingDamageNumbers.Enqueue(new PendingDamageNumber(damage, type, critical));
@@ -195,7 +197,8 @@ public partial class PartyMemberComponent : ActorComponent
 
 	private void Damaged(object sender, EventArgs e)
 	{
-		PartyMember.SetHurt(true);
+		if (!PartyMember.HasStatModifier("PlotArmor"))
+			PartyMember.SetHurt(true);
 	}
 
 	private void StatModifiersChanged(object sender, StatModifierEventArgs e)

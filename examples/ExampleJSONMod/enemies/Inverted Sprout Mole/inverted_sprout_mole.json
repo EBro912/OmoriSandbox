@@ -17,7 +17,7 @@
 		{
 			"emotion": "hurt",
 			"fps": 5,
-			"frames": [5, 6, 7, 8]
+			"frames": [4, 5, 6, 7]
 		},
 		{
 			"emotion": "neutral",

@@ -23,6 +23,10 @@ public class Item : BattleAction
 	/// <summary>
 	/// The path to this item's spritesheet.
 	/// </summary>
+	/// <remarks>
+	/// Supports both a <c>res://</c> path or PNG path relative to your mod's folder such as <c>MyMod/assets/icons.png</c>.<br/>
+	/// Icons are 108x108 cells, counted left to right, then top to bottom.
+	/// </remarks>
 	public string SpritesheetPath { get; private set; }
 	
 	/// <summary>
@@ -34,7 +38,7 @@ public class Item : BattleAction
     /// Creates a new single-target item. Must be registered via <see cref="Modding.Mod.RegisterItem(string, Item)"/> to appear in-game.
     /// </summary>
     /// <param name="name">The name of the item.</param>
-    /// <param name="description">The description of the item.<br/>You can use the [actor] tag to place the actor's name in the description.</param>
+    /// <param name="description">The description of the item.</param>
     /// <param name="target">What this item can target. Mainly used for visual targeting.</param>
     /// <param name="effect">The code that runs when this item is used.</param>
     /// <param name="isToy">Whether this item is a Toy or not.</param>
@@ -51,7 +55,7 @@ public class Item : BattleAction
 	/// Creates a new multi-target item. Must be registered via <see cref="Modding.Mod.RegisterItem(string, Item)"/> to appear in-game.
 	/// </summary>
 	/// <param name="name">The name of the item.</param>
-	/// <param name="description">The description of the item.<br/>You can use the [actor] tag to place the actor's name in the description.</param>
+	/// <param name="description">The description of the item.</param>
 	/// <param name="target">What this item can target. Mainly used for visual targeting.</param>
 	/// <param name="effect">The code that runs when this item is used.</param>
 	/// <param name="isToy">Whether this item is a Toy or not.</param>
@@ -68,10 +72,10 @@ public class Item : BattleAction
     /// Creates a new single-target item with icon data. Must be registered via <see cref="Modding.Mod.RegisterItem(string, Item)"/> to appear in-game.
     /// </summary>
     /// <param name="name">The name of the item.</param>
-    /// <param name="description">The description of the item.<br/>You can use the [actor] tag to place the actor's name in the description.</param>
+    /// <param name="description">The description of the item.</param>
     /// <param name="target">What this item can target. Mainly used for visual targeting.</param>
     /// <param name="effect">The code that runs when this item is used.</param>
-    /// <param name="spritesheetPath">The path to this item's spritesheet.</param>
+    /// <param name="spritesheetPath">The path to this item's spritesheet, either a <c>res://</c> path or a PNG path relative to your mod's folder such as <c>MyMod/assets/icons.png</c>.</param>
     /// <param name="spriteIndex">The sprite's atlas index into the spritesheet.</param>
     /// <param name="isToy">Whether this item is a Toy or not.</param>
     /// <param name="priority">The item's speed, added to the user's SPD for turn order.</param>
@@ -88,10 +92,10 @@ public class Item : BattleAction
 	/// Creates a new multi-target item with icon data. Must be registered via <see cref="Modding.Mod.RegisterItem(string, Item)"/> to appear in-game.
 	/// </summary>
 	/// <param name="name">The name of the item.</param>
-	/// <param name="description">The description of the item.<br/>You can use the [actor] tag to place the actor's name in the description.</param>
+	/// <param name="description">The description of the item.</param>
 	/// <param name="target">What this item can target. Mainly used for visual targeting.</param>
 	/// <param name="effect">The code that runs when this item is used.</param>
-	/// <param name="spritesheetPath">The path to this item's spritesheet.</param>
+	/// <param name="spritesheetPath">The path to this item's spritesheet, either a <c>res://</c> path or a PNG path relative to your mod's folder such as <c>MyMod/assets/icons.png</c>.</param>
 	/// <param name="spriteIndex">The sprite's atlas index into the spritesheet.</param>
 	/// <param name="isToy">Whether this item is a Toy or not.</param>
 	/// <param name="priority">The item's speed, added to the user's SPD for turn order.</param>

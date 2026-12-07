@@ -59,6 +59,8 @@ public partial class EnemyComponent : ActorComponent
 		AddChild(HurtTimer);
 	}
 
+	internal override float HalfHeight => FeetY;
+
 	internal Vector2 DamageNumberPosition => Actor.CenterPoint + new Vector2(0f, FeetY) + Actor.DamageNumberOffset + new Vector2(-1f, -85f);
 
 	internal override void ShowDamageNumber(int damage, DamageType type, bool critical)

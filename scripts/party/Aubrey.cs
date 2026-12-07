@@ -19,7 +19,6 @@ internal sealed class Aubrey : PartyMember
     public override int BaseLuck => 3;
     private static readonly string[] InvalidStatesData = ["miserable", "manic", "furious", "stressed"];
     public override string[] InvalidStates => InvalidStatesData;
-    public override bool IsRealWorld => false;
     private static readonly string[] EquippableWeaponsData = ["Stuffed Toy", "Comet Hammer", "Body Pillow", "Pool Noodle", "Cool Noodle", "Hero's Trophy", "Mailbox", "Baguette", "Sweetheart Bust", "Baseball Bat"];
     public override string[] EquippableWeapons => EquippableWeaponsData;
     public override string DefaultAttackSkill => "AAttack";

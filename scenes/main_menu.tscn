@@ -222,6 +222,8 @@ text = "Stage:"
 
 [node name="StageSpinBox" type="SpinBox" parent="Main/MainControls/StageSelector" unique_id=750853117]
 layout_mode = 2
+min_value = 1.0
+value = 1.0
 rounded = true
 
 [node name="PresetSelector" type="HBoxContainer" parent="Main/MainControls" unique_id=831963137]
@@ -2628,7 +2630,7 @@ text = "Search"
 layout_mode = 2
 theme_override_fonts/font = ExtResource("2_ekxnf")
 theme_override_font_sizes/font_size = 16
-text = "Note: Basic attack skills are formatted as FirstInitalAttack.
+text = "Note: Basic attack skills are formatted as FirstInitialAttack.
 Example: OAttack = Omori's Attack | ARWAttack = Aubrey (Real World)'s Attack"
 
 [node name="Results" type="TextEdit" parent="Editor/SettingsTabs/Tools/Skill Search/VBoxContainer" unique_id=133457653]

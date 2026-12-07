@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Godot;
 using OmoriSandbox.Actors;
 using OmoriSandbox.Editor;
+using OmoriSandbox.Extensions;
 
 namespace OmoriSandbox;
 
@@ -37,6 +38,7 @@ public partial class BattleLogManager : Control
 	private readonly Vector2I NO_ICON = new(335, 78);
 	private readonly Vector2I WITH_ICON = new(275, 78);
 	private const int ICON_SIZE = 108;
+	private readonly Dictionary<string, Texture2D> ModIconSheets = [];
 
 	// normal position and description position are different to match base omori - pliplupp
 	private readonly Vector2I NormalPosition = new(14, 0);
@@ -130,20 +132,47 @@ public partial class BattleLogManager : Control
 	/// Accepts Godot BBCode for formatting.
 	/// </summary>
 	/// <param name="message">The message to display.</param>
-	/// <param name="spritesheetPath">The path to the spritesheet to use.</param>
+	/// <param name="spritesheetPath">The path to the spritesheet to use, either a <c>res://</c> path or a PNG path relative to your mod's folder such as <c>MyMod/assets/icons.png</c>.</param>
 	/// <param name="index">The atlas index of the sprite.</param>
 	public void ShowMessageWithIcon(string message, string spritesheetPath, int index)
 	{
 		ImmediateLabel.Position = DescPosition;
 		ImmediateLabel.Size = WITH_ICON;
-		Icon.Visible = true;
-		Icon.Texture = ResourceLoader.Load<Texture2D>(spritesheetPath);
-		int columns = Icon.Texture.GetWidth() / ICON_SIZE;
-		int column = index % columns;
-		int row = index / columns;
-		Icon.RegionEnabled = true;
-		Icon.RegionRect = new Rect2(column * ICON_SIZE, row * ICON_SIZE, ICON_SIZE, ICON_SIZE);
+		Texture2D sheet = LoadIconSheet(spritesheetPath);
+		Icon.Visible = sheet != null;
+		if (sheet != null)
+		{
+			Icon.Texture = sheet;
+			int columns = Math.Max(1, sheet.GetWidth() / ICON_SIZE);
+			int column = index % columns;
+			int row = index / columns;
+			Icon.RegionEnabled = true;
+			Icon.RegionRect = new Rect2(column * ICON_SIZE, row * ICON_SIZE, ICON_SIZE, ICON_SIZE);
+		}
 		ImmediateLabel.Text = message;
+	}
+
+	private Texture2D LoadIconSheet(string path)
+	{
+		path ??= "";
+		if (path.StartsWith("res://"))
+		{
+			if (ResourceLoader.Exists(path) && ResourceLoader.Load(path) is Texture2D texture)
+				return texture;
+			GD.PushError("Failed to find icon spritesheet at path: " + path);
+			return null;
+		}
+		if (ModIconSheets.TryGetValue(path, out Texture2D cached))
+			return cached;
+		Texture2D loaded = null;
+		if (!SandboxExtensions.IsSafeModPath(path))
+			GD.PushError($"Invalid icon spritesheet path '{path}' (path traversal not allowed)");
+		else if (!FileAccess.FileExists("user://mods/" + path))
+			GD.PushError("Failed to find icon spritesheet at path: user://mods/" + path);
+		else
+			loaded = ImageTexture.CreateFromImage(Image.LoadFromFile("user://mods/" + path));
+		ModIconSheets[path] = loaded;
+		return loaded;
 	}
 
 	/// <summary>
@@ -171,7 +200,7 @@ public partial class BattleLogManager : Control
 	/// Also shows an item icon from the specified <see cref="spritesheetPath"/>.
 	/// </summary>
 	/// <param name="message">The message to display.</param>
-	/// <param name="spritesheetPath">The path to the spritesheet to use.</param>
+	/// <param name="spritesheetPath">The path to the spritesheet to use, either a <c>res://</c> path or a PNG path relative to your mod's folder such as <c>MyMod/assets/icons.png</c>.</param>
 	/// <param name="index">The atlas index of the sprite.</param>
 	public void ClearAndShowMessageWithIcon(string message, string spritesheetPath, int index)
 	{

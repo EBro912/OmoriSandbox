@@ -25,7 +25,6 @@ internal sealed class HeroRW : PartyMember
     public override int BaseLuck => 10;
     private static readonly string[] InvalidStatesData = ["miserable", "manic", "furious", "stressed"];
     public override string[] InvalidStates => InvalidStatesData;
-    public override bool IsRealWorld => true;
     private static readonly string[] EquippableWeaponsData = ["Fist"];
     public override string[] EquippableWeapons => EquippableWeaponsData;
     public override string DefaultAttackSkill => "HRWAttack";

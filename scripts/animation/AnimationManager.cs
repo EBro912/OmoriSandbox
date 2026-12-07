@@ -206,7 +206,7 @@ public partial class AnimationManager : Node
 
 				if (!missingTexture)
 				{
-					texture = LoadModTexture(root, dir, animation.Animation1Name);
+					texture = LoadModTexture(root, dir, animation.Animation1Name, animation.Animation1Hue);
 					if (texture == null)
 					{
 						report.Error("animations", animation.Name,
@@ -218,7 +218,7 @@ public partial class AnimationManager : Node
 
 				if (!missingAltTexture)
 				{
-					altTexture = LoadModTexture(root, dir, animation.Animation2Name);
+					altTexture = LoadModTexture(root, dir, animation.Animation2Name, animation.Animation2Hue);
 					if (altTexture == null)
 					{
 						report.Error("animations", animation.Name,
@@ -310,6 +310,8 @@ public partial class AnimationManager : Node
 				int position = 1;
 				string textureName = null;
 				string altTextureName = null;
+				int hue = 0;
+				int altHue = 0;
 				SortedDictionary<int, List<float[]>> frameData = [];
 				Dictionary<int, SortedDictionary<int, float[]>> frameCellData = [];
 				List<Timings> timingData = [];
@@ -329,6 +331,12 @@ public partial class AnimationManager : Node
 							break;
 						case "animation2Name":
 							altTextureName = op["value"].ToString();
+							break;
+						case "animation1Hue":
+							hue = op["value"].ToObject<int>();
+							break;
+						case "animation2Hue":
+							altHue = op["value"].ToObject<int>();
 							break;
 						case "position":
 							position = op["value"].ToObject<int>();
@@ -386,7 +394,7 @@ public partial class AnimationManager : Node
 
 				if (textureName != null)
 				{
-					texture = LoadModTexture(root, dir, textureName);
+					texture = LoadModTexture(root, dir, textureName, hue);
 					if (texture == null)
 					{
 						report.Error("animations", id.ToString(),
@@ -398,7 +406,7 @@ public partial class AnimationManager : Node
 
 				if (altTextureName != null)
 				{
-					altTexture = LoadModTexture(root, dir, altTextureName);
+					altTexture = LoadModTexture(root, dir, altTextureName, altHue);
 					if (altTexture == null)
 					{
 						report.Error("animations", id.ToString(),
@@ -482,15 +490,66 @@ public partial class AnimationManager : Node
 		GD.Print($"{root}: Loaded {total}/{attempted} delta-patched animations");
 	}
 
-	private Texture2D LoadModTexture(string root, string dir, string name)
+	private Texture2D LoadModTexture(string root, string dir, string name, int hue)
 	{
 		string path = $"user://mods/{root}/{dir}/{name}.png";
 		if (FileAccess.FileExists(path))
-			return ImageTexture.CreateFromImage(Image.LoadFromFile(path));
+			return ImageTexture.CreateFromImage(RotateHue(Image.LoadFromFile(path), hue));
 		path = $"res://assets/animations/{name}.png";
-		if (ResourceLoader.Exists(path))
-			return ResourceLoader.Load<Texture2D>(path);
-		return null;
+		if (!ResourceLoader.Exists(path))
+			return null;
+		Texture2D texture = ResourceLoader.Load<Texture2D>(path);
+		return hue % 360 == 0 ? texture : ImageTexture.CreateFromImage(RotateHue((Image)texture.GetImage().Duplicate(), hue));
+	}
+
+	private static Image RotateHue(Image image, int offset)
+	{
+		offset = (offset % 360 + 360) % 360;
+		if (offset == 0 || image == null || image.IsEmpty())
+			return image;
+		if (image.IsCompressed())
+			image.Decompress();
+		image.Convert(Image.Format.Rgba8);
+		byte[] pixels = image.GetData();
+		for (int i = 0; i < pixels.Length; i += 4)
+		{
+			double r = pixels[i];
+			double g = pixels[i + 1];
+			double b = pixels[i + 2];
+			double cmin = Math.Min(r, Math.Min(g, b));
+			double cmax = Math.Max(r, Math.Max(g, b));
+			double h = 0;
+			double s = 0;
+			double l = (cmin + cmax) / 2;
+			double delta = cmax - cmin;
+			if (delta > 0)
+			{
+				if (r == cmax)
+					h = 60 * (((g - b) / delta + 6) % 6);
+				else if (g == cmax)
+					h = 60 * ((b - r) / delta + 2);
+				else
+					h = 60 * ((r - g) / delta + 4);
+				s = delta / (255 - Math.Abs(2 * l - 255));
+			}
+			h = (h + offset) % 360;
+			double c = (255 - Math.Abs(2 * l - 255)) * s;
+			double x = c * (1 - Math.Abs(h / 60 % 2 - 1));
+			double m = l - c / 2;
+			double cm = c + m;
+			double xm = x + m;
+			(double nr, double ng, double nb) = h < 60 ? (cm, xm, m)
+				: h < 120 ? (xm, cm, m)
+				: h < 180 ? (m, cm, xm)
+				: h < 240 ? (m, xm, cm)
+				: h < 300 ? (xm, m, cm)
+				: (cm, m, xm);
+			pixels[i] = (byte)Math.Clamp(Math.Round(nr), 0, 255);
+			pixels[i + 1] = (byte)Math.Clamp(Math.Round(ng), 0, 255);
+			pixels[i + 2] = (byte)Math.Clamp(Math.Round(nb), 0, 255);
+		}
+		image.SetData(image.GetWidth(), image.GetHeight(), image.HasMipmaps(), Image.Format.Rgba8, pixels);
+		return image;
 	}
 
 	private bool LoadModSFX(string root, string dir, string name)
@@ -1306,7 +1365,7 @@ public partial class AnimationManager : Node
 	internal bool OverlayOpaque => ScreenTint.Color.A >= 1f;
 
 	/// <summary>
-	/// Displays a glitch effect over the entire battle. Set <paramref name="on"/> to false to turn it off.
+	/// Displays a glitch effect over the battleback and the enemies, behind the party's cards and menus. Set <paramref name="on"/> to false to turn it off.
 	/// </summary>
 	/// <param name="on">Whether the glitch effect should appear.</param>
 	public void SetGlitch(bool on)
@@ -1368,7 +1427,7 @@ public partial class AnimationManager : Node
 	/// Shows one of the base game's pictures over the battle. See <see cref="ShowPicture(int,Godot.Texture2D,Godot.Vector2,bool,Godot.Vector2,int)"/> to show custom pictures.
 	/// </summary>
 	/// <remarks>
-	/// Pictures draw over the battleback and the enemies, in screen coordinates (640x480), and stay in place while the battle camera moves.
+	/// Pictures draw over the battle, including the party's cards and menus, in screen coordinates (640x480), and stay in place while the battle camera moves.
 	/// A higher id draws on top, and showing a picture in a slot already in use replaces it.<br/>
 	/// Every picture is erased when the battle is exited or restarted, and between Boss Rush stages. Winning or losing keeps them on screen.
 	/// </remarks>
@@ -1898,6 +1957,10 @@ public partial class AnimationManager : Node
 
 		if (animation.Position == 3)
 			position = new Vector2(320, 240);
+		else if (animation.Position == 0 && target?.Component != null)
+			position.Y -= target.Component.HalfHeight;
+		else if (animation.Position == 2 && target?.Component != null)
+			position.Y += target.Component.HalfHeight;
 
 		PlayingAnimation playing = new(animation, position, layer ?? index, target);
 		if (targetsEnemy)

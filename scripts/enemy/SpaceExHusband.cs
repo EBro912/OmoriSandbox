@@ -276,7 +276,7 @@ internal sealed class SpaceExHusband : Enemy
         OnEmotionChanged += (_, _) =>
         {
             string group = CurrentEmotion.Group?.Id;
-            if (group != LastGroup)
+            if (group != LastGroup && !IsToast)
                 AnimationManager.Instance.PlayPhotograph();
             LastGroup = group;
         };

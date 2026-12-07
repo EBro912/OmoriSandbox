@@ -20,7 +20,6 @@ internal sealed class Kel : PartyMember
     public override int BaseLuck => 7;
     private static readonly string[] InvalidStatesData = ["miserable", "manic", "furious", "stressed"];
     public override string[] InvalidStates => InvalidStatesData;
-    public override bool IsRealWorld => false;
     private static readonly string[] EquippableWeaponsData = ["Rubber Ball", "Meteor Ball", "Blood Orange", "Jack", "Beach Ball", "Coconut", "Globe", "Chicken Ball", "Snowball", "Basketball"];
     public override string[] EquippableWeapons => EquippableWeaponsData;
     public override string DefaultAttackSkill => "KAttack";

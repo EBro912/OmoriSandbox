@@ -20,7 +20,6 @@ internal sealed class Hero : PartyMember
     public override int BaseLuck => 5;
     private static readonly string[] InvalidStatesData = ["miserable", "manic", "furious", "stressed"];
     public override string[] InvalidStates => InvalidStatesData;
-    public override bool IsRealWorld => false;
     public override async Task OnStartOfBattle()
     {
         if (BattleManager.Instance.PartyHasLivingWeapon("Hero's Trophy")) {

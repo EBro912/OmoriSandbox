@@ -962,6 +962,8 @@ text = "Stage:"
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
+min_value = 1.0
+value = 1.0
 rounded = true
 
 [node name="MenuButtons" type="HBoxContainer" parent="BattleCanvas/UI/EndOfBattleOptions" unique_id=977401127]

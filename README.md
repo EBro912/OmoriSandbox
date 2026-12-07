@@ -19,7 +19,7 @@ The archive should contain two executables:
 - `OmoriSandbox.exe`: Runs just the Sandbox without a console.
 
 ### For Linux Users
-Download `OmoriSandbox_Linux.zip`.
+Download `OmoriSandbox_Linux.tar.gz`.
 
 To run the Sandbox, you can either use the provided `OmoriSandbox.sh` script, or run the `OmoriSandbox.x86_64` executable directly.
 

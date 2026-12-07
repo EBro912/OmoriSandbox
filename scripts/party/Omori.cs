@@ -20,7 +20,6 @@ internal sealed class Omori : PartyMember
     public override int BaseLuck => 5;
     private static readonly string[] InvalidStatesData = ["afraid", "stressed"];
     public override string[] InvalidStates => InvalidStatesData;
-    public override bool IsRealWorld => false;
     public override bool HasPlotArmor => true;
     private static readonly string[] EquippableWeaponsData = ["Shiny Knife", "Knife", "Dull Knife", "Rusty Knife", "Red Knife"];
     public override string[] EquippableWeapons => EquippableWeaponsData;

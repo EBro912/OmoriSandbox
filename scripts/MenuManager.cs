@@ -91,7 +91,7 @@ public partial class MenuManager : Node
 	/// <remarks>
 	/// Vanilla skin names include "Dreamworld", "Faraway", and "Blackspace".
 	/// </remarks>
-	/// <param name="menuSkin">The name of the menu skin to apply, case-sensitive.</param>
+	/// <param name="menuSkin">The name of the menu skin to apply, case-insensitive.</param>
 	/// <param name="itemless">Whether to enable itemless mode.</param>
 	public void ApplyBattleSkin(string menuSkin, bool itemless)
 	{

@@ -25,7 +25,6 @@ internal sealed class AubreyRW : PartyMember
     public override int BaseLuck => 5;
     private static readonly string[] InvalidStatesData = ["miserable", "manic", "furious", "stressed"];
     public override string[] InvalidStates => InvalidStatesData;
-    public override bool IsRealWorld => true;
     private static readonly string[] EquippableWeaponsData = ["Nail Bat"];
     public override string[] EquippableWeapons => EquippableWeaponsData;
     public override string DefaultAttackSkill => "ARWAttack";

@@ -27,5 +27,4 @@ internal sealed class SunnyAlt : PartyMember
     public override string DefaultAttackSkill => "SRWAltAttack";
     private static readonly string[] InvalidStatesData = ["happy", "ecstatic", "manic", "depressed", "miserable", "enraged", "furious"];
     public override string[] InvalidStates => InvalidStatesData;
-    public override bool IsRealWorld => true;
 }

@@ -120,8 +120,8 @@ public partial class BattleManager : Node
 	/// <remarks>
 	/// This is NOT fired when the battle is exited early, see <see cref="BattleExited"/>.
 	/// Check <see cref="BattleEndedEventArgs.Outcome"/> to tell a victory, a defeat and an aborted battle apart.
-	/// Once every handler has run, the battle clears any screen tint or overlay, stops the BGS and turns <see cref="AnimationManager.ToneBelowUI"/> off.
-	/// A fully opaque overlay stays when another Boss Rush stage follows, until that stage fades in.
+	/// Once every handler has run, the battle stops the BGS. Screen tints, overlays and pictures stay on screen until the battle is exited or restarted.
+	/// When another Boss Rush stage follows, they are cleared and <see cref="AnimationManager.ToneBelowUI"/> turns off, except a fully opaque overlay, which stays until that stage fades in.
 	/// </remarks>
 	public event EventHandler<BattleEndedEventArgs> BattleEnded;
 
@@ -315,7 +315,7 @@ public partial class BattleManager : Node
 		};
 
 		StageSelectorContainer.Visible = false;
-		StageSelectorSpinBox.Value = 0;
+		StageSelectorSpinBox.Value = 1;
 		Instance = this;
 	}
 
@@ -343,8 +343,8 @@ public partial class BattleManager : Node
 			Enemies = [];
 			CurrentStage = startingStage;
 			SummonEnemiesForStage(stages[CurrentStage].Enemies);
-			StageSelectorSpinBox.MaxValue = stages.Count - 1;
-			StageSelectorSpinBox.Value = startingStage;
+			StageSelectorSpinBox.MaxValue = stages.Count;
+			StageSelectorSpinBox.Value = startingStage + 1;
 			GameManager.Instance.ForceSetBattleback(preset.Stages[CurrentStage].Battleback);
 			GameManager.Instance.BattlebackLayers.Clear();
 			AudioManager.Instance.BGM.Stop();
@@ -976,7 +976,7 @@ public partial class BattleManager : Node
 			GD.PrintErr("Could not find preset: " + presetName);
 			return;
 		}
-		if (!GameManager.Instance.LoadBattlePreset(preset, (int)StageSelectorSpinBox.Value))
+		if (!GameManager.Instance.LoadBattlePreset(preset, (int)StageSelectorSpinBox.Value - 1))
 			MainMenuManager.Instance.ReturnToTitle();
 	}
 
@@ -1106,8 +1106,8 @@ public partial class BattleManager : Node
 
 		double delayTime = SettingsMenuManager.Instance.ActionDelay switch
 		{
-			1 => 1.25d,
-			2 => 1d,
+			1 => 1.5d,
+			2 => 1.25d,
 			4 => 0.5d,
 			5 => 0.25d,
 			_ => 1d
@@ -3985,7 +3985,7 @@ public partial class BattleManager : Node
 	/// Spawns a damage number at the specified <paramref name="position"/>.
 	/// </summary>
 	/// <remarks>
-	/// If a damage number already exists at the given <paramref name="position"/>, it will be moved down until an empty space is found<br/>
+	/// If a damage number already exists at the given <paramref name="position"/>, it is pushed up 40px to make room, along with any numbers above it.<br/>
 	/// This can be useful to spawn multiple damage numbers without having to calculate offsets yourself.
 	/// </remarks>
 	/// <param name="damage">The number to display.</param>
@@ -4130,7 +4130,7 @@ public partial class BattleManager : Node
 	/// <param name="weapon">The party member's weapon.</param>
 	/// <param name="charm">The party member's charm.</param>
 	/// <param name="emotion">The party member's starting emotion.</param>
-	/// <param name="skills">The skills to equip, or null for the preset default (attack only).</param>
+	/// <param name="skills">The skills to equip, or null for only the member's <see cref="PartyMember.DefaultAttackSkill"/> (OMORI's attack if they have none).</param>
 	/// <param name="followupSet">The followup set id to use. Null uses the position's default set, "None" disables followups.</param>
 	/// <param name="adjustedStats">Stat adjustments added on top of the member's base stats.</param>
 	/// <returns>The summoned <see cref="PartyMember"/>, or null if the summon fails.</returns>
@@ -4174,7 +4174,7 @@ public partial class BattleManager : Node
 			Charm = charm,
 			Emotion = emotion,
 			FollowupSet = setId,
-			Skills = skills ?? ["OAttack", "", "", "", ""],
+			Skills = skills,
 			Position = position,
 			AdjustedStats = adjustedStats
 		};

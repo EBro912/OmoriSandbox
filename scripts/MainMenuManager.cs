@@ -187,7 +187,7 @@ internal partial class MainMenuManager : Node
 			LastLoadedPreset = presetName;
 			SettingsMenuManager.Instance.LastSelectedPreset = presetName;
 			SettingsMenuManager.Instance.SaveSettings();
-			if (GameManager.Instance.LoadBattlePreset(preset, (int)StageSelectorSpinBox.Value))
+			if (GameManager.Instance.LoadBattlePreset(preset, (int)StageSelectorSpinBox.Value - 1))
 				MainMenu.Visible = false;
 		};
 
@@ -676,9 +676,9 @@ internal partial class MainMenuManager : Node
 			if (preset.Type is GameModeType.BossRush)
 			{
 				StageSelectorParent.Visible = true;
-				StageSelectorSpinBox.MaxValue = preset.Stages.Count - 1;
+				StageSelectorSpinBox.MaxValue = preset.Stages.Count;
 				if (!keepStage)
-					StageSelectorSpinBox.Value = 0;
+					StageSelectorSpinBox.Value = 1;
 			}
 			else
 			{

@@ -15,7 +15,6 @@ internal struct JsonActorMod
     public int[] SPD { get; set; }
     public int LCK { get; set; }
     public string[] InvalidStates { get; set; }
-    public bool RealWorld { get; set; }
     public bool PlotArmor { get; set; }
     public string[] EquippableWeapons { get; set; }
     public string DefaultAttackSkill { get; set; }

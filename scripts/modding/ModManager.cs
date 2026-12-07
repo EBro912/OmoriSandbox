@@ -721,7 +721,12 @@ internal partial class ModManager : Node
 		{
 			if (file.EndsWith(".ogg", StringComparison.OrdinalIgnoreCase))
 			{
-				if (!AudioManager.Instance.LoadCustomBGM($"{path}/{file}"))
+				if (AudioManager.Instance.GetAllBGM().Contains(file.GetBaseName()))
+				{
+					report.Warn("bgm", file, "Skipping custom BGM, the name is already taken");
+					report.CountSkipped();
+				}
+				else if (!AudioManager.Instance.LoadCustomBGM($"{path}/{file}"))
 				{
 					report.Error("bgm", file, "Failed to load custom BGM");
 					report.CountSkipped();
@@ -741,7 +746,12 @@ internal partial class ModManager : Node
 		{
 			if (file.EndsWith(".ogg", StringComparison.OrdinalIgnoreCase))
 			{
-				if (!AudioManager.Instance.LoadCustomSFX($"{path}/{file}"))
+				if (AudioManager.Instance.HasSFX(file.GetBaseName()))
+				{
+					report.Warn("sfx", file, "Skipping custom SFX, the name is already taken");
+					report.CountSkipped();
+				}
+				else if (!AudioManager.Instance.LoadCustomSFX($"{path}/{file}"))
 				{
 					report.Error("sfx", file, "Failed to load custom SFX");
 					report.CountSkipped();

@@ -457,7 +457,7 @@ public abstract class Actor
 			return;
 		if (refreshTurns)
 			tier.RefreshTurns();
-		if (!silent && tier.SuccessMessage != null)
+		if (!silent && tier.FailureMessage != null)
 			ShowStatMessage(tier.FailureMessage);
 	}
 
@@ -1084,7 +1084,6 @@ public abstract class Actor
 			member.HasUsedPlotArmor = true;
 			member.PlayAnimation("plotarmor", EmotionAsset.PlotArmor);
 			AddStatModifier("PlotArmor");
-			return damage;
 		}
 
 		BattleManager.Instance.RaiseGuarded(this, OnDamaged, "OnDamaged");
@@ -1258,11 +1257,14 @@ public abstract class Actor
 		IsToast = true;
 		// toast clears any emotion lock and resets the emotion (and its stats) to neutral
 		UnlockEmotion();
+		Emotion previous = CurrentEmotion;
 		CurrentEmotion = Database.NeutralEmotion;
 		if (this is PartyMember member)
 			member.PlayAnimation("toast", EmotionAsset.Toast);
 		else
 			PlayAnimation("toast");
+		if (previous != CurrentEmotion)
+			BattleManager.Instance.RaiseGuarded(this, OnEmotionChanged, "OnEmotionChanged");
 	}
 
 	/// <summary>
