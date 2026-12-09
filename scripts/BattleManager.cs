@@ -371,6 +371,7 @@ public partial class BattleManager : Node
 		BattleLogManager.Instance.Visible = true;
 		AnimationManager.Instance.TintOverlay(ColorsExtension.TransparentBlack);
 		AnimationManager.Instance.ToneBelowUI = false;
+		AnimationManager.Instance.DimUIOnMessage = true;
 		AnimationManager.Instance.TintScreen(0, 0, 0, 0);
 
 		Delay = new Timer
@@ -2954,6 +2955,7 @@ public partial class BattleManager : Node
 		GameManager.Instance.BattlebackLayers.Clear();
 		GameManager.Instance.SetBattlebackGrayscale(false);
 		AnimationManager.Instance.ToneBelowUI = false;
+		AnimationManager.Instance.DimUIOnMessage = true;
 		BattleLogManager.Instance.ClearBattleLog();
 		MenuManager.Instance.ClearLastSelected();
 		await Wait.Milliseconds(1000);

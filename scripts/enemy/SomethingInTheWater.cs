@@ -43,6 +43,7 @@ internal sealed class SomethingInTheWater : Enemy
         DrowningFirstAttack = false;
         FearEffect = 0;
         PersistGranted = false;
+        AnimationManager.Instance.DimUIOnMessage = false;
         AnimationManager.Instance.TintScreen(-255, -255, -255, 255);
         AddStatModifier("Immune", silent: true);
         PartyMember sunny = FearPages.Sunny;

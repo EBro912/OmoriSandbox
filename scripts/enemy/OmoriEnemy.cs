@@ -113,6 +113,7 @@ internal sealed class OmoriEnemy : Enemy
     public override Task OnStartOfBattle()
     {
         Phase = 1;
+        AnimationManager.Instance.DimUIOnMessage = false;
         UpdateSprite();
         BattleManager.Instance.GetSunnyStandIn().AddStatModifier("ReleaseEnergyBasilBonus", silent: true);
         AddImmortal();

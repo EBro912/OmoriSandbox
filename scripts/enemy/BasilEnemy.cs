@@ -31,7 +31,7 @@ internal sealed class BasilEnemy : Enemy
     {
         if (BattleManager.Instance.AbortRequested)
             return;
-        AnimationManager animation = AnimationManager.Instance;
+        AnimationManager.Instance.DimUIOnMessage = false;
         await FearPages.BlackStart(0);
         PartyMember standIn = FearPages.Sunny;
         standIn.LearnSkill("CalmDown", equip: false);
@@ -51,7 +51,7 @@ internal sealed class BasilEnemy : Enemy
         standIn.SetAttackSkill("SRWBasilAttack");
         FearPages.AddState(this, "BasilMarker");
         FearPages.LearnBrokenSkills(standIn);
-        await animation.WaitForTintScreen(0, 0, 0, 0, 180 / 60f);
+        await AnimationManager.Instance.WaitForTintScreen(0, 0, 0, 0, 180 / 60f);
         await CheckEndings();
     }
 

@@ -1,4 +1,6 @@
+using System.Threading.Tasks;
 using Godot;
+using OmoriSandbox.Animation;
 using OmoriSandbox.Battle;
 using OmoriSandbox.Battle.Emotions;
 
@@ -17,6 +19,12 @@ internal sealed class Hushpuppy : Enemy
     }
 
     protected override string[] EquippedSkills => ["HSPAttack", "HSPDoNothing", "HSPMuffledScreams"];
+
+    public override Task OnStartOfBattle()
+    {
+        AnimationManager.Instance.DimUIOnMessage = false;
+        return Task.CompletedTask;
+    }
 
     public override BattleCommand ProcessAI()
     {

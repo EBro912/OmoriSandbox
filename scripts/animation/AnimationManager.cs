@@ -73,6 +73,7 @@ public partial class AnimationManager : Node
 	private ShaderMaterial UIDimMaterial;
 	private bool BelowUI;
 	private bool UIToneDimmed;
+	private bool MessageDimOff;
 	internal ShaderMaterial UIToneGrayMaterial { get; private set; }
 
 	private Dictionary<int, RPGMAnimatedSprite> Animations = [];
@@ -1260,6 +1261,22 @@ public partial class AnimationManager : Node
 			InheritUITone(root);
 	}
 
+	/// <summary>
+	/// Whether a dialogue message dims the party's UI.
+	/// </summary>
+	/// <remarks>
+	/// Dialogue dim tint will override the tint from <see cref="TintScreen"/> until the dialogue closes.
+	/// </remarks>
+	public bool DimUIOnMessage
+	{
+		get => !MessageDimOff;
+		set
+		{
+			MessageDimOff = !value;
+			RefreshUITone();
+		}
+	}
+
 	internal static void InheritUITone(Node root)
 	{
 		foreach (Node child in root.GetChildren())
@@ -1272,12 +1289,12 @@ public partial class AnimationManager : Node
 
 	private bool IsUIToned(bool dims)
 	{
-		return CurrentTone != Vector4.Zero && !BelowUI && !(dims && UIToneDimmed);
+		return CurrentTone != Vector4.Zero && !BelowUI && !(dims && UIToneDimmed && !MessageDimOff);
 	}
 
 	private bool IsUIDimmed(bool dims)
 	{
-		return dims && UIToneDimmed && !BelowUI;
+		return dims && UIToneDimmed && !BelowUI && !MessageDimOff;
 	}
 
 	internal void ApplyUITone(CanvasItem root, bool dims = false)
@@ -1390,12 +1407,13 @@ public partial class AnimationManager : Node
 	/// Removes the tone set by <see cref="TintScreen"/>.
 	/// </summary>
 	/// <remarks>
-	/// Also turns <see cref="ToneBelowUI"/> off.
+	/// Also turns <see cref="ToneBelowUI"/> off and <see cref="DimUIOnMessage"/> back on.
 	/// </remarks>
 	public void ClearScreenTone()
 	{
 		StopScreenToneTween();
 		BelowUI = false;
+		MessageDimOff = false;
 		UIToneDimmed = false;
 		SetScreenTone(Vector4.Zero);
 		RefreshUITone();
