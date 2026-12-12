@@ -7,6 +7,7 @@ namespace OmoriSandbox;
 internal partial class MobileManager : Node
 {
     internal const int MobileMaxFps = 60;
+    internal const int TouchClickMargin = 3;
 
     internal static event Action Suspended;
     internal static event Action Resumed;
@@ -19,7 +20,10 @@ internal partial class MobileManager : Node
     {
         SetProcess(false);
         if (Platform.IsMobile)
+        {
             Engine.MaxFps = MobileMaxFps;
+            ThemeDB.GetDefaultTheme().SetConstant("click_margin", "BaseButton", TouchClickMargin);
+        }
     }
 
     public override void _Process(double delta)

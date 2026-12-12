@@ -73,8 +73,7 @@ internal partial class BattlebackLayers : Node2D
 	internal void SetScroll(int id, Vector2 pixelsPerSecond)
 	{
 		BattlebackDisplayComponent layer = LayerAt(id);
-		if (layer != null)
-			layer.ScrollSpeedOverride = pixelsPerSecond;
+		layer?.ScrollSpeedOverride = pixelsPerSecond;
 	}
 
 	internal void Clear()

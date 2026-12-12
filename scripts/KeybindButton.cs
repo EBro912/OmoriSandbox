@@ -199,9 +199,7 @@ internal partial class KeybindButton : Control
 
     private void RefreshLabels()
     {
-        if (KeyButton != null)
-            KeyButton.Text = OS.GetKeycodeString(CurrentKey);
-        if (ControllerButton != null)
-            ControllerButton.Text = ControllerBinding.DisplayName(CurrentControllerBinding);
+        KeyButton?.Text = OS.GetKeycodeString(CurrentKey);
+        ControllerButton?.Text = ControllerBinding.DisplayName(CurrentControllerBinding);
     }
 }

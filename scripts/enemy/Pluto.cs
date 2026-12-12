@@ -82,10 +82,8 @@ internal sealed class Pluto : Enemy
 
     public override Task OnDefeat()
     {
-        if (LeftArm != null)
-            LeftArm.CurrentHP = 0;
-        if (RightArm != null)
-            RightArm.CurrentHP = 0;
+        LeftArm?.CurrentHP = 0;
+        RightArm?.CurrentHP = 0;
         return Task.CompletedTask;
     }
 

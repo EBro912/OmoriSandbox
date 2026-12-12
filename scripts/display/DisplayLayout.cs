@@ -326,8 +326,8 @@ internal partial class DisplayLayout : Node
     private static void Fill(Control control, Rect2 rect)
     {
         control.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
-        control.Position = rect.Position;
         control.Size = rect.Size;
+        control.Position = rect.Position;
         control.MouseFilter = Control.MouseFilterEnum.Ignore;
     }
 

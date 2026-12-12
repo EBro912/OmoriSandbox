@@ -67,7 +67,7 @@ ModsMenuBack = NodePath("../Main/ModsList/BackButton")
 ModZipDialog = NodePath("../Main/ModZipDialog")
 TitleReloadPresetsButton = NodePath("../Main/MainControls/PresetSelector/Reload")
 
-[node name="EditorManager" type="Node" parent="." unique_id=1425104684 node_paths=PackedStringArray("BGMPreview", "BattlebackPreview", "AddActorControls", "AddEnemyControl", "ActorTabs", "EnemyTabs", "BattlebackBGMEditor", "StartingEnergySlider", "StartingEnergyValue", "FollowupTierSlider", "FollowupTierValue", "EnergyBarVisibilityDropdown", "DisableDialogue", "DisableDamageNumbers", "CombinedBuffsDebuffs", "LockBGMAndBattleback", "ItemlessMode", "MenuSkinDropdown", "WindowSkinDropdown", "Toastless", "RuleOverridesGrid", "AddItemButton", "ItemContainer", "SearchInput", "SearchButton", "Results", "SavePresetButton", "PresetInput", "LoadPresetButton", "DeletePresetButton", "PresetDropdown", "ResetButton", "ReturnButton", "PresetFolderButton", "AddStageButton", "DuplicateStageButton", "RemoveStageButton", "MoveStageLeftButton", "MoveStageRightButton", "ImportPresetDropdown", "ImportButton", "StageTabs", "MainTabs", "PresetImportButton", "PresetExportButton", "PresetFilesHelpButton", "PresetImportDialog", "PresetExportDialog", "ReloadPresetsButton")]
+[node name="EditorManager" type="Node" parent="." unique_id=1425104684 node_paths=PackedStringArray("BGMPreview", "BattlebackPreview", "AddActorControls", "AddEnemyControl", "ActorTabs", "EnemyTabs", "BattlebackBGMEditor", "StartingEnergySlider", "StartingEnergyValue", "FollowupTierSlider", "FollowupTierValue", "EnergyBarVisibilityDropdown", "DisableDialogue", "DisableDamageNumbers", "CombinedBuffsDebuffs", "LockBGMAndBattleback", "ItemlessMode", "MenuSkinDropdown", "WindowSkinDropdown", "Toastless", "RuleOverridesGrid", "AddItemButton", "ItemContainer", "SearchInput", "SearchButton", "ClearSearchButton", "FuzzySearchToggle", "Results", "SavePresetButton", "PresetInput", "LoadPresetButton", "DeletePresetButton", "PresetDropdown", "ResetButton", "ReturnButton", "PresetFolderButton", "AddStageButton", "DuplicateStageButton", "RemoveStageButton", "MoveStageLeftButton", "MoveStageRightButton", "ImportPresetDropdown", "ImportButton", "StageTabs", "MainTabs", "PresetImportButton", "PresetExportButton", "PresetFilesHelpButton", "PresetImportDialog", "PresetExportDialog", "ReloadPresetsButton")]
 script = ExtResource("12_7b55j")
 BGMPreview = NodePath("../BGMPreview")
 BattlebackPreview = NodePath("../Editor/BattlebackPreview")
@@ -98,6 +98,8 @@ AddItemButton = NodePath("../Editor/SettingsTabs/Items/VBoxContainer/AddItemButt
 ItemContainer = NodePath("../Editor/SettingsTabs/Items/VBoxContainer/ScrollContainer/ItemsContainer")
 SearchInput = NodePath("../Editor/SettingsTabs/Tools/Skill Search/VBoxContainer/HBoxContainer/SearchInput")
 SearchButton = NodePath("../Editor/SettingsTabs/Tools/Skill Search/VBoxContainer/HBoxContainer/Search")
+ClearSearchButton = NodePath("../Editor/SettingsTabs/Tools/Skill Search/VBoxContainer/HBoxContainer/Clear")
+FuzzySearchToggle = NodePath("../Editor/SettingsTabs/Tools/Skill Search/VBoxContainer/FuzzySearch")
 Results = NodePath("../Editor/SettingsTabs/Tools/Skill Search/VBoxContainer/Results")
 SavePresetButton = NodePath("../Editor/SettingsTabs/Settings/VBoxContainer/Save/Save")
 PresetInput = NodePath("../Editor/SettingsTabs/Settings/VBoxContainer/Save/PresetName")
@@ -1785,6 +1787,24 @@ theme_override_font_sizes/font_size = 24
 text = "Krob"
 horizontal_alignment = 1
 
+[node name="Credits Entry8" type="VBoxContainer" parent="Main/Credits/ScrollContainer/VBoxContainer" unique_id=1286471700]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Main/Credits/ScrollContainer/VBoxContainer/Credits Entry8" unique_id=919350489]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_fonts/font = ExtResource("2_ekxnf")
+theme_override_font_sizes/font_size = 32
+text = "Console Port Mod"
+
+[node name="Names" type="Label" parent="Main/Credits/ScrollContainer/VBoxContainer/Credits Entry8" unique_id=932826551]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_fonts/font = ExtResource("2_ekxnf")
+theme_override_font_sizes/font_size = 24
+text = "Harlow Nylvesky (NTHung), Akari"
+horizontal_alignment = 1
+
 [node name="Credits Entry6" type="VBoxContainer" parent="Main/Credits/ScrollContainer/VBoxContainer" unique_id=2076758408]
 layout_mode = 2
 
@@ -1836,9 +1856,10 @@ layout_mode = 2
 size_flags_horizontal = 4
 theme_override_fonts/font = ExtResource("2_ekxnf")
 theme_override_font_sizes/font_size = 24
-text = "Triploon, terrarian_insanity, chubberz, Krob
-tomatoradio, sheep28., joshi_texo
-luzzythedegenerate, valtenec3049"
+text = "Triploon, terrarian_insanity, Chubberz, Krob,
+GennyBoy89, nightskyripple, flezard_,
+yellowmankey, tomatoradio, sheep28.,
+joshi_texo, luzzythedegenerate"
 horizontal_alignment = 1
 
 [node name="Credits Entry5" type="VBoxContainer" parent="Main/Credits/ScrollContainer/VBoxContainer" unique_id=1735054778]
@@ -1856,7 +1877,7 @@ layout_mode = 2
 size_flags_horizontal = 4
 theme_override_fonts/font = ExtResource("2_ekxnf")
 theme_override_font_sizes/font_size = 24
-text = "Members of the Omori Modding Hub Discord
+text = "Members of the MODSPACE Discord
 Members of the OmoriSandbox Discord
 Reported Issues by Users on Github
 Players like You. Thank You!"
@@ -2626,6 +2647,25 @@ theme_override_styles/pressed = ExtResource("11_7b55j")
 theme_override_styles/hover = ExtResource("12_1ajci")
 text = "Search"
 
+[node name="Clear" type="Button" parent="Editor/SettingsTabs/Tools/Skill Search/VBoxContainer/HBoxContainer" unique_id=1500000001]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_ekxnf")
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = ExtResource("10_1ajci")
+theme_override_styles/pressed = ExtResource("11_7b55j")
+theme_override_styles/hover = ExtResource("12_1ajci")
+text = "Clear"
+
+[node name="FuzzySearch" type="CheckBox" parent="Editor/SettingsTabs/Tools/Skill Search/VBoxContainer" unique_id=1500000002]
+layout_mode = 2
+tooltip_text = "Enables Fuzzy Searching to allow for
+more generic search queries"
+theme_override_fonts/font = ExtResource("2_ekxnf")
+theme_override_font_sizes/font_size = 20
+theme_override_colors/checkbox_unchecked_color = Color(3.2944162, 3.2944162, 3.2944162, 1)
+button_pressed = true
+text = "Fuzzy Search"
+
 [node name="Label" type="Label" parent="Editor/SettingsTabs/Tools/Skill Search/VBoxContainer" unique_id=1703944103]
 layout_mode = 2
 theme_override_fonts/font = ExtResource("2_ekxnf")
@@ -2767,7 +2807,7 @@ selected = 0
 item_count = 5
 popup/item_0/text = "HP"
 popup/item_0/id = 0
-popup/item_1/text = "Juice"
+popup/item_1/text = "MP"
 popup/item_1/id = 1
 popup/item_2/text = "ATK"
 popup/item_2/id = 2

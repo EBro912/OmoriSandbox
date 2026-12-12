@@ -108,8 +108,8 @@ public partial class BattleLogManager : Control
 	/// <param name="message">The message to display.</param>
 	public void ShowMessage(string message)
 	{
-		ImmediateLabel.Position = NormalPosition;
 		ImmediateLabel.Size = NO_ICON;
+		ImmediateLabel.Position = NormalPosition;
 		Icon.Visible = false;
 		ImmediateLabel.Text = message;
 	}
@@ -121,8 +121,8 @@ public partial class BattleLogManager : Control
 	/// <param name="message">The message to display.</param>
 	public void ShowDescription(string message)
 	{
-		ImmediateLabel.Position = DescPosition;
 		ImmediateLabel.Size = NO_ICON;
+		ImmediateLabel.Position = DescPosition;
 		Icon.Visible = false;
 		ImmediateLabel.Text = message;
 	}
@@ -136,8 +136,8 @@ public partial class BattleLogManager : Control
 	/// <param name="index">The atlas index of the sprite.</param>
 	public void ShowMessageWithIcon(string message, string spritesheetPath, int index)
 	{
-		ImmediateLabel.Position = DescPosition;
 		ImmediateLabel.Size = WITH_ICON;
+		ImmediateLabel.Position = DescPosition;
 		Texture2D sheet = LoadIconSheet(spritesheetPath);
 		Icon.Visible = sheet != null;
 		if (sheet != null)

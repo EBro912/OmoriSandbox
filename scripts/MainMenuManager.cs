@@ -115,13 +115,13 @@ internal partial class MainMenuManager : Node
 	private bool TitleBack()
 	{
 		if (ModListParent.Visible)
-			ModsMenuBack.EmitSignal(BaseButton.SignalName.Pressed);
+			ModsMenuBack.Press();
 		else if (Settings.Visible)
 			Settings.Close();
 		else if (CreditsPanel.Visible)
-			CreditsBackButton.EmitSignal(BaseButton.SignalName.Pressed);
+			CreditsBackButton.Press();
 		else if (QuitButton.Text == "Back")
-			QuitButton.EmitSignal(BaseButton.SignalName.Pressed);
+			QuitButton.Press();
 		else
 			return false;
 		return true;
@@ -482,7 +482,7 @@ internal partial class MainMenuManager : Node
 			return;
 		}
 		string id = info.Metadata.Id;
-		string zipName = (info.TopFolder ?? Regex.Replace(Regex.Replace(id, "[^A-Za-z0-9 _.-]", "_"), "^\\.", "_")) + ".zip";
+		string zipName = (info.TopFolder ?? LeadingDot().Replace(UnsafeFileNameCharacter().Replace(id, "_"), "_")) + ".zip";
 		string folderName = ModInstaller.FolderNameFor(info, zipName);
 		string installed = ModInstaller.Default.FindInstalledDir(id);
 		string loadedFrom = ModManager.Instance.LoadedFolderOf(id);
@@ -686,6 +686,12 @@ internal partial class MainMenuManager : Node
 			}
 		}
 	}
+
+	[GeneratedRegex("[^A-Za-z0-9 _.-]")]
+	private static partial Regex UnsafeFileNameCharacter();
+
+	[GeneratedRegex(@"^\.")]
+	private static partial Regex LeadingDot();
 
 	public static MainMenuManager Instance;
 	public string LastLoadedPreset = "";

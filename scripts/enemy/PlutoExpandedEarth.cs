@@ -176,7 +176,6 @@ internal sealed class PlutoExpandedEarth : Enemy
 
     internal void KillEarth()
     {
-        if (Earth != null)
-            Earth.CurrentHP = 0;
+        Earth?.CurrentHP = 0;
     }
 }

@@ -119,9 +119,12 @@ internal partial class EditorManager : Node
 		SearchButton.Pressed += () =>
 		{
 			Results.Text = "Loading...";
-			List<string> results = [];
-			results.AddRange(Database.GetAllSkillNames().Where(skill => skill.Contains(SearchInput.Text, StringComparison.CurrentCultureIgnoreCase)));
-			Results.Text = string.Join(", ", results);
+			Results.Text = string.Join(", ", SearchSkills(SearchInput.Text, FuzzySearchToggle.ButtonPressed));
+		};
+		ClearSearchButton.Pressed += () =>
+		{
+			SearchInput.Clear();
+			Results.Clear();
 		};
 
 		StartingEnergySlider.ValueChanged += value => StartingEnergyValue.Text = value.ToString();
@@ -222,9 +225,27 @@ internal partial class EditorManager : Node
 		ReportSkippedPresetsAfterStartup();
 	}
 	
+	private static IEnumerable<string> SearchSkills(string query, bool fuzzy)
+	{
+		string[] names = Database.GetAllSkillNames().ToArray();
+		if (!fuzzy)
+			return names.Where(name => name.Contains(query, StringComparison.CurrentCultureIgnoreCase));
+		if (string.IsNullOrWhiteSpace(query))
+			return names;
+		FuzzySearch search = new() { MaxResults = names.Length, UseExactTokens = true, FilterLowScores = false };
+		Godot.Collections.Array<FuzzySearchMatch> matches = search.SearchAll(query, names);
+		if (matches.Count == 0)
+		{
+			search.UseExactTokens = false;
+			search.FilterLowScores = true;
+			matches = search.SearchAll(query, names);
+		}
+		return matches.Select(match => match.Target);
+	}
+
 	internal void RequestReturn()
 	{
-		ReturnButton.EmitSignal(BaseButton.SignalName.Pressed);
+		ReturnButton.Press();
 	}
 
 	public void ReturnToTitle()
@@ -1023,6 +1044,8 @@ internal partial class EditorManager : Node
 	[Export] private GridContainer ItemContainer;
 	[Export] private LineEdit SearchInput;
 	[Export] private Button SearchButton;
+	[Export] private Button ClearSearchButton;
+	[Export] private CheckBox FuzzySearchToggle;
 	[Export] private TextEdit Results;
 	[Export] private Button SavePresetButton;
 	[Export] private LineEdit PresetInput;
