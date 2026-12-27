@@ -77,6 +77,7 @@ public partial class AnimationManager : Node
 	internal ShaderMaterial UIToneGrayMaterial { get; private set; }
 
 	private Dictionary<int, RPGMAnimatedSprite> Animations = [];
+	private readonly RegEx LayerRegex = RegEx.CreateFromString(@"(?i)<Layer:\s*(\d+)>");
 	
 	internal const float FPS = 15f;
 	private float FrameDuration = 1f / FPS;
@@ -131,8 +132,7 @@ public partial class AnimationManager : Node
 				List<Frame> frames = [];
 				foreach (float[] f in frame)
 				{
-					frames.Add(new Frame((int)f[0], f[1], f[2], f[3], f[4], f[5] == 1, f[6],
-					f.Length > 7 ? (int)f[7] : 0));
+					frames.Add(FrameFromCell(f));
 				}
 
 				animation.CreateFrame(frames);
@@ -171,8 +171,7 @@ public partial class AnimationManager : Node
 			report.Error("animations", "Animations.json", "Failed to parse file");
 			return;
 		}
-		RegEx layerRegex = new();
-		layerRegex.Compile(@"(?i)<Layer:\s*(\d+)>");
+		Dictionary<(string Path, int Hue), Texture2D> textures = [];
 		int total = 0;
 		int attempted = 0;
 		foreach (RPGMakerAnimation animation in animationData)
@@ -197,65 +196,14 @@ public partial class AnimationManager : Node
 					continue;
 				}
 
-				int layer = 3;
-				RegExMatch match = layerRegex.Search(animation.Name);
-				if (match != null)
-					int.TryParse(match.GetString(1), out layer);
+				if (missingTexture)
+					animation.Animation1Name = null;
+				if (missingAltTexture)
+					animation.Animation2Name = null;
 
-				Texture2D texture = null;
-				Texture2D altTexture = null;
-
-				if (!missingTexture)
-				{
-					texture = LoadModTexture(root, dir, animation.Animation1Name, animation.Animation1Hue);
-					if (texture == null)
-					{
-						report.Error("animations", animation.Name,
-							$"Unable to find texture {animation.Animation1Name}.png for modded animation {animation.Id}");
-						report.CountSkipped();
-						continue;
-					}
-				}
-
-				if (!missingAltTexture)
-				{
-					altTexture = LoadModTexture(root, dir, animation.Animation2Name, animation.Animation2Hue);
-					if (altTexture == null)
-					{
-						report.Error("animations", animation.Name,
-							$"Unable to find alt texture {animation.Animation2Name}.png for modded animation {animation.Id}");
-						report.CountSkipped();
-						continue;
-					}
-				}
-
-				RPGMAnimatedSprite anim = new(animation.Id, layer, animation.Position, texture, altTexture);
-				foreach (float[][] frame in animation.Frames)
-				{
-					List<Frame> frames = [];
-					// mirror only ever checks for 0 or 1
-					// ReSharper disable once CompareOfFloatsByEqualityOperator
-					frames.AddRange(frame.Select(f => new Frame((int)f[0], f[1], f[2], f[3], f[4], f[5] == 1, f[6],
-					f.Length > 7 ? (int)f[7] : 0)));
-					anim.CreateFrame(frames);
-				}
-
-				foreach (Timings timing in animation.Timings)
-				{
-					if (timing.Se?.Name == "ft_doShake")
-					{
-						anim.SetFrameShake(timing.Frame, timing.FlashColor[0], timing.FlashColor[1], timing.FlashDuration);
-						continue;
-					}
-					if (timing.FlashScope is 1 or 2 or 3)
-						anim.SetFrameFlash(timing.Frame, timing.FlashScope, timing.FlashColor, timing.FlashDuration);
-					if (timing.Se == null)
-						continue;
-					if (!LoadModSFX(root, dir, timing.Se.Name))
-						report.Warn("animations", animation.Name,
-							$"Unable to find SFX {timing.Se.Name}.ogg for modded animation {animation.Id}");
-					anim.SetFrameSFX(timing.Frame, new SFX(timing.Se.Name, timing.Se.Pitch, timing.Se.Volume));
-				}
+				RPGMAnimatedSprite anim = ConvertAnimation(root, dir, animation, animation.Name, "modded", textures, report);
+				if (anim == null)
+					continue;
 
 				Animations.Add(animation.Id, anim);
 				report.CountLoaded();
@@ -281,8 +229,7 @@ public partial class AnimationManager : Node
 		}
 
 		JArray ops = JArray.Parse(data);
-		RegEx layerRegex = new();
-		layerRegex.Compile(@"(?i)<Layer:\s*(\d+)>");
+		Dictionary<(string Path, int Hue), Texture2D> textures = [];
 
 		// group operations by animation ID
 		Dictionary<int, List<JObject>> grouped = [];
@@ -299,6 +246,8 @@ public partial class AnimationManager : Node
 
 				list.Add((JObject)op);
 			}
+			else
+				WarnUnsupportedOperation("Animations.jsond", op, report);
 		}
 
 		int total = 0;
@@ -316,11 +265,37 @@ public partial class AnimationManager : Node
 				SortedDictionary<int, List<float[]>> frameData = [];
 				Dictionary<int, SortedDictionary<int, float[]>> frameCellData = [];
 				List<Timings> timingData = [];
+				bool isWhole = false;
 
 				foreach (JObject op in operations)
 				{
 					string[] segments = op["path"].ToString().TrimStart('/').Split('/');
-					if (segments.Length < 2) continue;
+					if (op["op"]?.ToString() is not (null or "add" or "replace"))
+					{
+						WarnUnsupportedOperation(id.ToString(), op, report);
+						continue;
+					}
+
+					if (segments.Length == 1)
+					{
+						if (op["value"] is not JObject value)
+						{
+							WarnUnsupportedOperation(id.ToString(), op, report);
+							continue;
+						}
+
+						RPGMakerAnimation whole = value.ToObject<RPGMakerAnimation>();
+						isWhole = true;
+						name = whole.Name;
+						position = whole.Position;
+						textureName = string.IsNullOrEmpty(whole.Animation1Name) ? null : whole.Animation1Name;
+						altTextureName = string.IsNullOrEmpty(whole.Animation2Name) ? null : whole.Animation2Name;
+						hue = whole.Animation1Hue;
+						altHue = whole.Animation2Hue;
+						SetFrames(whole.Frames ?? []);
+						timingData = [..whole.Timings ?? []];
+						continue;
+					}
 
 					switch (segments[1])
 					{
@@ -341,6 +316,9 @@ public partial class AnimationManager : Node
 							break;
 						case "position":
 							position = op["value"].ToObject<int>();
+							break;
+						case "frames" when segments.Length == 2 && op["value"] is JArray value:
+							SetFrames(value.ToObject<float[][][]>());
 							break;
 						case "frames" when segments.Length == 3:
 						{
@@ -363,14 +341,29 @@ public partial class AnimationManager : Node
 							cellDict[cellIdx] = cell;
 							break;
 						}
+						case "timings" when segments.Length == 2 && op["value"] is JArray value:
+							timingData = value.ToObject<List<Timings>>();
+							break;
 						case "timings" when segments.Length == 3:
 							timingData.Add(op["value"].ToObject<Timings>());
+							break;
+						default:
+							WarnUnsupportedOperation(id.ToString(), op, report);
 							break;
 					}
 				}
 
+				void SetFrames(float[][][] frames)
+				{
+					frameData.Clear();
+					frameCellData.Clear();
+					for (int i = 0; i < frames.Length; i++)
+						frameData[i] = [..frames[i]];
+				}
+
 				// skip blank entries
-				if (frameData.Count == 0 && frameCellData.Count == 0 && timingData.Count == 0
+				if ((frameData.Count == 0 || (isWhole && frameData.Values.All(x => x.Count == 0)))
+					&& frameCellData.Count == 0 && timingData.Count == 0
 					&& textureName == null && altTextureName == null)
 					continue;
 
@@ -382,49 +375,12 @@ public partial class AnimationManager : Node
 					continue;
 				}
 
-				int layer = 3;
-				if (name != null)
-				{
-					RegExMatch match = layerRegex.Search(name);
-					if (match != null)
-						int.TryParse(match.GetString(1), out layer);
-				}
-
-				Texture2D texture = null;
-				Texture2D altTexture = null;
-
-				if (textureName != null)
-				{
-					texture = LoadModTexture(root, dir, textureName, hue);
-					if (texture == null)
-					{
-						report.Error("animations", id.ToString(),
-							$"Unable to find texture {textureName}.png for delta-patched animation {id}");
-						report.CountSkipped();
-						continue;
-					}
-				}
-
-				if (altTextureName != null)
-				{
-					altTexture = LoadModTexture(root, dir, altTextureName, altHue);
-					if (altTexture == null)
-					{
-						report.Error("animations", id.ToString(),
-							$"Unable to find alt texture {altTextureName}.png for delta-patched animation {id}");
-						report.CountSkipped();
-						continue;
-					}
-				}
-
-				if (texture == null && altTexture == null)
+				if (textureName == null && altTextureName == null)
 				{
 					report.Warn("animations", id.ToString(), $"Skipping delta-patched animation {id}, it has no textures");
 					report.CountSkipped();
 					continue;
 				}
-
-				RPGMAnimatedSprite anim = new(id, layer, position, texture, altTexture);
 
 				int maxFrame = 0;
 				if (frameData.Count > 0)
@@ -432,50 +388,39 @@ public partial class AnimationManager : Node
 				if (frameCellData.Count > 0)
 					maxFrame = Math.Max(maxFrame, frameCellData.Keys.Max() + 1);
 
+				float[][][] allFrames = new float[maxFrame][][];
 				for (int i = 0; i < maxFrame; i++)
 				{
-					List<Frame> frames;
-					if (frameData.TryGetValue(i, out List<float[]> cells))
-						// mirror only ever checks for 0 or 1
-						// ReSharper disable once CompareOfFloatsByEqualityOperator
-						frames = cells.Select(f => new Frame((int)f[0], f[1], f[2], f[3], f[4], f[5] == 1, f[6],
-							f.Length > 7 ? (int)f[7] : 0)).ToList();
-					else
-						frames = [];
+					List<float[]> frame = frameData.TryGetValue(i, out List<float[]> cells) ? cells : [];
 
 					if (frameCellData.TryGetValue(i, out SortedDictionary<int, float[]> cellPatches))
 					{
 						foreach (var (cellIdx, cellData) in cellPatches)
 						{
-							// mirror only ever checks for 0 or 1
-							// ReSharper disable once CompareOfFloatsByEqualityOperator
-							Frame newFrame = new((int)cellData[0], cellData[1], cellData[2], cellData[3], cellData[4],
-								cellData[5] == 1, cellData[6], cellData.Length > 7 ? (int)cellData[7] : 0);
-							while (frames.Count <= cellIdx)
-								frames.Add(new Frame());
-							frames[cellIdx] = newFrame;
+							while (frame.Count <= cellIdx)
+								frame.Add([0, 0, 0, 100, 0, 0, 255, 0]);
+							frame[cellIdx] = cellData;
 						}
 					}
 
-					anim.CreateFrame(frames);
+					allFrames[i] = [..frame];
 				}
 
-				foreach (Timings timing in timingData)
+				RPGMakerAnimation animation = new()
 				{
-					if (timing.Se?.Name == "ft_doShake")
-					{
-						anim.SetFrameShake(timing.Frame, timing.FlashColor[0], timing.FlashColor[1], timing.FlashDuration);
-						continue;
-					}
-					if (timing.FlashScope is 1 or 2 or 3)
-						anim.SetFrameFlash(timing.Frame, timing.FlashScope, timing.FlashColor, timing.FlashDuration);
-					if (timing.Se == null)
-						continue;
-					if (!LoadModSFX(root, dir, timing.Se.Name))
-						report.Warn("animations", id.ToString(),
-							$"Unable to find SFX {timing.Se.Name}.ogg for modded animation {id}");
-					anim.SetFrameSFX(timing.Frame, new SFX(timing.Se.Name, timing.Se.Pitch, timing.Se.Volume));
-				}
+					Id = id,
+					Name = name,
+					Position = position,
+					Animation1Name = textureName,
+					Animation1Hue = hue,
+					Animation2Name = altTextureName,
+					Animation2Hue = altHue,
+					Frames = allFrames,
+					Timings = [..timingData]
+				};
+				RPGMAnimatedSprite anim = ConvertAnimation(root, dir, animation, id.ToString(), "delta-patched", textures, report);
+				if (anim == null)
+					continue;
 
 				Animations.Add(id, anim);
 				report.CountLoaded();
@@ -491,16 +436,108 @@ public partial class AnimationManager : Node
 		GD.Print($"{root}: Loaded {total}/{attempted} delta-patched animations");
 	}
 
-	private Texture2D LoadModTexture(string root, string dir, string name, int hue)
+	private static void WarnUnsupportedOperation(string item, JToken op, ModLoadReport report)
+	{
+		report.Warn("animations", item, $"Skipping unsupported delta patch operation \"{op["op"]}\" on path \"{op["path"]}\"");
+	}
+
+	private RPGMAnimatedSprite ConvertAnimation(string root, string dir, RPGMakerAnimation animation, string item, string kind,
+		Dictionary<(string Path, int Hue), Texture2D> textures, ModLoadReport report)
+	{
+		int layer = 3;
+		if (animation.Name != null)
+		{
+			RegExMatch match = LayerRegex.Search(animation.Name);
+			if (match != null)
+				int.TryParse(match.GetString(1), out layer);
+		}
+
+		Texture2D texture = null;
+		Texture2D altTexture = null;
+
+		if (animation.Animation1Name != null)
+		{
+			texture = LoadModTexture(root, dir, animation.Animation1Name, animation.Animation1Hue, textures);
+			if (texture == null)
+			{
+				report.Error("animations", item,
+					$"Unable to find texture {animation.Animation1Name}.png for {kind} animation {animation.Id}");
+				report.CountSkipped();
+				return null;
+			}
+		}
+
+		if (animation.Animation2Name != null)
+		{
+			altTexture = LoadModTexture(root, dir, animation.Animation2Name, animation.Animation2Hue, textures);
+			if (altTexture == null)
+			{
+				report.Error("animations", item,
+					$"Unable to find alt texture {animation.Animation2Name}.png for {kind} animation {animation.Id}");
+				report.CountSkipped();
+				return null;
+			}
+		}
+
+		RPGMAnimatedSprite anim = new(animation.Id, layer, animation.Position, texture, altTexture);
+		foreach (float[][] frame in animation.Frames)
+			anim.CreateFrame(frame.Select(FrameFromCell).ToList());
+
+		foreach (Timings timing in animation.Timings)
+		{
+			if (timing.Se?.Name == "ft_doShake")
+			{
+				anim.SetFrameShake(timing.Frame, timing.FlashColor[0], timing.FlashColor[1], timing.FlashDuration);
+				continue;
+			}
+			if (timing.FlashScope is 1 or 2 or 3)
+				anim.SetFrameFlash(timing.Frame, timing.FlashScope, timing.FlashColor, timing.FlashDuration);
+			if (timing.Se == null)
+				continue;
+			if (!LoadModSFX(root, dir, timing.Se.Name))
+				report.Warn("animations", item,
+					$"Unable to find SFX {timing.Se.Name}.ogg for modded animation {animation.Id}");
+			anim.SetFrameSFX(timing.Frame, new SFX(timing.Se.Name, timing.Se.Pitch, timing.Se.Volume));
+		}
+
+		return anim;
+	}
+
+	private static Frame FrameFromCell(float[] f)
+	{
+		// mirror only ever checks for 0 or 1
+		// ReSharper disable once CompareOfFloatsByEqualityOperator
+		return new Frame((int)f[0], f[1], f[2], f[3], f[4], f[5] == 1, f[6], f.Length > 7 ? (int)f[7] : 0);
+	}
+
+	private static Texture2D LoadModTexture(string root, string dir, string name, int hue,
+		Dictionary<(string Path, int Hue), Texture2D> textures)
 	{
 		string path = $"user://mods/{root}/{dir}/{name}.png";
-		if (FileAccess.FileExists(path))
-			return ImageTexture.CreateFromImage(RotateHue(Image.LoadFromFile(path), hue));
-		path = $"res://assets/animations/{name}.png";
-		if (!ResourceLoader.Exists(path))
-			return null;
-		Texture2D texture = ResourceLoader.Load<Texture2D>(path);
-		return hue % 360 == 0 ? texture : ImageTexture.CreateFromImage(RotateHue((Image)texture.GetImage().Duplicate(), hue));
+		bool isModFile = FileAccess.FileExists(path);
+		if (!isModFile)
+		{
+			path = $"res://assets/animations/{name}.png";
+			if (!ResourceLoader.Exists(path))
+				return null;
+		}
+
+		if (textures.TryGetValue((path, hue), out Texture2D cached))
+			return cached;
+
+		Texture2D texture;
+		if (isModFile)
+			texture = ImageTexture.CreateFromImage(RotateHue(Image.LoadFromFile(path), hue));
+		else
+		{
+			texture = ResourceLoader.Load<Texture2D>(path);
+			if (hue % 360 != 0)
+				texture = ImageTexture.CreateFromImage(RotateHue((Image)texture.GetImage().Duplicate(), hue));
+		}
+
+		if (texture != null)
+			textures[(path, hue)] = texture;
+		return texture;
 	}
 
 	private static Image RotateHue(Image image, int offset)
@@ -568,13 +605,17 @@ public partial class AnimationManager : Node
 
 	public override void _Process(double delta)
 	{
-		for (int i = PlayingAnimations.Count - 1; i >= 0; i--)
+		PlayingAnimation[] advancing = [.. PlayingAnimations];
+		for (int i = advancing.Length - 1; i >= 0; i--)
 		{
-			PlayingAnimations[i].FrameTimer += (float)delta;
-			while (PlayingAnimations[i].FrameTimer >= FrameDuration)
+			PlayingAnimation playing = advancing[i];
+			if (!PlayingAnimations.Contains(playing))
+				continue;
+			playing.FrameTimer += (float)delta;
+			while (playing.FrameTimer >= FrameDuration)
 			{
-				PlayingAnimations[i].FrameTimer -= FrameDuration;
-				if (NextFrame(i))
+				playing.FrameTimer -= FrameDuration;
+				if (NextFrame(playing))
 					break;
 			}
 		}
@@ -600,33 +641,33 @@ public partial class AnimationManager : Node
 		}
 	}
 
-	private bool NextFrame(int i)
+	private bool NextFrame(PlayingAnimation playing)
 	{
 		// returns true if we're out of frames
-		if (PlayingAnimations[i].AdvanceFrame())
+		if (playing.AdvanceFrame())
 		{
-			PlayingAnimations[i].RestoreTarget();
-			PlayingAnimations[i].EmitSignal(PlayingAnimation.SignalName.Finished);
-			PlayingAnimations[i].QueueFree();
-			PlayingAnimations.RemoveAt(i);
+			PlayingAnimations.Remove(playing);
+			playing.RestoreTarget();
+			playing.EmitSignal(PlayingAnimation.SignalName.Finished);
+			playing.QueueFree();
 			if (PlayingAnimations.Count == 0)
 				EmitSignal(SignalName.AnimationFinished);
 			return true;
 		}
 
-		if (PlayingAnimations[i].Animation.TryGetFrameSFX(PlayingAnimations[i].CurrentFrame, out List<SFX> sfx))
+		if (playing.Animation.TryGetFrameSFX(playing.CurrentFrame, out List<SFX> sfx))
 		{
 			sfx.ForEach(AudioManager.Instance.PlaySFX);
 		}
 
-		if (PlayingAnimations[i].Animation.TryGetFrameShake(PlayingAnimations[i].CurrentFrame, out Shake shake))
+		if (playing.Animation.TryGetFrameShake(playing.CurrentFrame, out Shake shake))
 		{
 			InitShake(shake);
 		}
 
-		if (PlayingAnimations[i].Animation.TryGetFrameFlash(PlayingAnimations[i].CurrentFrame, out List<Flash> flashes))
+		if (playing.Animation.TryGetFrameFlash(playing.CurrentFrame, out List<Flash> flashes))
 		{
-			flashes.ForEach(PlayingAnimations[i].StartFlash);
+			flashes.ForEach(playing.StartFlash);
 		}
 		return false;
 	}

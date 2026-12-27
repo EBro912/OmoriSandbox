@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Godot;
 using Newtonsoft.Json;
 using OmoriSandbox.Modding;
+using FileAccess = Godot.FileAccess;
 
 namespace OmoriSandbox;
 
@@ -57,7 +59,7 @@ internal partial class PresetManager : Node
                 BattlePreset preset;
                 try
                 {
-                    preset = JsonConvert.DeserializeObject<BattlePreset>(f.GetAsText());
+                    preset = ParsePreset(f.GetAsText());
                 }
                 catch (KeyNotFoundException ek)
                 {
@@ -101,7 +103,7 @@ internal partial class PresetManager : Node
         BattlePreset preset;
         try
         {
-            preset = JsonConvert.DeserializeObject<BattlePreset>(f.GetAsText());
+            preset = ParsePreset(f.GetAsText());
         }
         catch (KeyNotFoundException ek)
         {
@@ -156,6 +158,19 @@ internal partial class PresetManager : Node
         return true;
     }
 
+    private static BattlePreset ParsePreset(string json)
+    {
+        BattlePreset preset = JsonConvert.DeserializeObject<BattlePreset>(json);
+        if (preset == null)
+            return null;
+        preset.Items ??= [];
+        preset.Enemies ??= [];
+        preset.Stages ??= [];
+        foreach (BattlePresetEnemy enemy in preset.Enemies.Concat(preset.Stages.SelectMany(stage => stage.Enemies)))
+            enemy.Position ??= new BattlePresetEnemy().Position;
+        return preset;
+    }
+
     internal static string ToJson(BattlePreset preset)
     {
         return JsonConvert.SerializeObject(preset, Formatting.Indented);
@@ -176,7 +191,10 @@ internal partial class PresetManager : Node
         }
         CreatePresetDirIfMissing();
         string target = preset.Name + ".json";
-        using (FileAccess file = FileAccess.Open("user://presets/" + target, FileAccess.ModeFlags.Write))
+        string owner = FileOwner(preset.Name);
+        string temp = "user://presets/" + target + ".tmp";
+        string json = ToJson(preset);
+        using (FileAccess file = FileAccess.Open(temp, FileAccess.ModeFlags.Write))
         {
             if (file == null)
             {
@@ -184,18 +202,27 @@ internal partial class PresetManager : Node
                 GD.PrintErr(error);
                 return false;
             }
-            if (!file.StoreString(ToJson(preset)))
+            if (!file.StoreString(json))
             {
                 error = $"Couldn't write user://presets/{target} ({file.GetError()}).";
                 GD.PrintErr(error);
+                file.Close();
+                DirAccess.RemoveAbsolute(temp);
                 return false;
             }
         }
-
-        foreach ((string other, string file) in PresetFiles)
+        string failure = ReplaceFile(temp, "user://presets/" + target, System.Text.Encoding.UTF8.GetByteCount(json));
+        if (failure != null)
         {
-            if (other != preset.Name && file.Equals(target, StringComparison.OrdinalIgnoreCase))
-                PresetFiles.Remove(other);
+            error = $"Couldn't write user://presets/{target} ({failure}).";
+            GD.PrintErr(error);
+            return false;
+        }
+
+        if (owner != null)
+        {
+            Presets.Remove(owner);
+            PresetFiles.Remove(owner);
         }
 
         if (PresetFiles.TryGetValue(preset.Name, out string old))
@@ -207,17 +234,53 @@ internal partial class PresetManager : Node
                 if (err != Error.Ok)
                     GD.PrintErr("Failed to delete old preset file " + old + " due to error: " + err);
             }
-            PresetFiles[preset.Name] = listing.Contains(target) ? target : old;
         }
-        else
-        {
-            PresetFiles[preset.Name] = target;
-        }
+        PresetFiles[preset.Name] = FileOnDisk(target) ?? target;
 
         Presets[preset.Name] = preset;
         PresetsChanged?.Invoke();
         error = null;
         return true;
+    }
+
+    internal string FileOwner(string name)
+    {
+        string file = FileOnDisk(name + ".json");
+        return file == null ? null : PresetFiles.FirstOrDefault(x => x.Key != name && x.Value == file).Key;
+    }
+
+    internal bool FileTaken(string name)
+    {
+        string file = FileOnDisk(name + ".json");
+        return file != null && !(PresetFiles.TryGetValue(name, out string own) && own == file);
+    }
+
+    private static string FileOnDisk(string file)
+    {
+        string[] listing = DirAccess.GetFilesAt("user://presets");
+        if (listing.Contains(file))
+            return file;
+        return FileAccess.FileExists("user://presets/" + file) ? listing.FirstOrDefault(x => x.Equals(file, StringComparison.OrdinalIgnoreCase)) : null;
+    }
+
+    internal static string ReplaceFile(string temp, string target, long expectedBytes)
+    {
+        try
+        {
+            string from = ProjectSettings.GlobalizePath(temp);
+            if (new FileInfo(from).Length != expectedBytes)
+            {
+                File.Delete(from);
+                return "the file wasn't written completely";
+            }
+            File.Move(from, ProjectSettings.GlobalizePath(target), true);
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            DirAccess.RemoveAbsolute(temp);
+            return ex.Message;
+        }
     }
 
     internal static bool ShouldRemoveOldFile(IReadOnlyList<string> listing, string oldFile, string targetFile)
@@ -230,7 +293,7 @@ internal partial class PresetManager : Node
         BattlePreset preset;
         try
         {
-            preset = JsonConvert.DeserializeObject<BattlePreset>(json);
+            preset = ParsePreset(json);
         }
         catch (Exception ex)
         {
@@ -244,7 +307,8 @@ internal partial class PresetManager : Node
         if (!IsValidPresetName(preset.Name))
             return new PresetImportResult(false, preset.Name, false, $"The preset's name \"{preset.Name}\" can't be used as a file name.");
 
-        bool conflict = Presets.ContainsKey(preset.Name);
+        string existing = Presets.ContainsKey(preset.Name) ? preset.Name : FileOwner(preset.Name) ?? (FileTaken(preset.Name) ? preset.Name : null);
+        bool conflict = existing != null;
         if (conflict)
         {
             switch (choice)
@@ -262,7 +326,7 @@ internal partial class PresetManager : Node
                     preset.Name = $"{baseName} ({n})";
                     break;
                 default:
-                    return new PresetImportResult(false, preset.Name, true, null);
+                    return new PresetImportResult(false, existing, true, null);
             }
         }
 

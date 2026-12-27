@@ -39,6 +39,22 @@ internal sealed class MrJawsumAlt : Enemy
         RefreshBarrier();
     }
 
+    public override int Heal(int health, bool applyDebugScale = true)
+    {
+        int healed = base.Heal(health, applyDebugScale);
+        if (healed != 0)
+            RefreshBarrier();
+        return healed;
+    }
+
+    public override int HealJuice(int juice, bool applyDebugScale = true)
+    {
+        int healed = base.HealJuice(juice, applyDebugScale);
+        if (healed != 0)
+            RefreshBarrier();
+        return healed;
+    }
+
     private void BarrierActionStarted(object sender, ActionEventArgs e)
     {
         if (StillInBattle() && e.Actor == this)

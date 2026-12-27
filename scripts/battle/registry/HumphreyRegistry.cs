@@ -97,8 +97,8 @@ internal static class HumphreyRegistry
 			cost: 0,
 			effect: async (self, target) =>
 			{
+				await AnimationManager.Instance.WaitForAnimation(124, target);
 				BattleLogManager.Instance.QueueMessage(self, target, "[actor] slams into [target]!");
-				await AnimationManager.Instance.WaitForAnimation(295, target);
 				BattleManager.Instance.Damage(self, target, () => self.CurrentStats.ATK * 2 - target.CurrentStats.DEF, false);
 			}
 		);

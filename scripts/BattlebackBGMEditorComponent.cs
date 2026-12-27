@@ -30,15 +30,18 @@ internal partial class BattlebackBGMEditorComponent : Control
         }
         
         BGMDropdown.Selected = BGMDropdown.GetItemIndex("battle_vf");
-        if (!BGMPreview.Playing && AudioManager.Instance.TryGetBGM("battle_vf", out AudioStreamOggVorbis stream))
+        if (AudioManager.Instance.TryGetBGM("battle_vf", out AudioStreamOggVorbis stream))
         {
-            SetPreviewStream(stream, AudioManager.Instance.GetDefaultBGMLoopOffset("battle_vf"));
             BGMPlayer.MaxValue = stream.GetLength();
             LoopPoint.MaxValue = stream.GetLength();
             BGMPlayButton.Text = "Play";
             BGMPlayer.Editable = true;
-            BGMPreview.Play();
-            BGMPreview.StreamPaused = true;
+            if (!OtherPreviewPlaying)
+            {
+                SetPreviewStream(stream, AudioManager.Instance.GetDefaultBGMLoopOffset("battle_vf"));
+                BGMPreview.Play();
+                BGMPreview.StreamPaused = true;
+            }
         }
         
         BattlebackDropdown.Selected = BattlebackDropdown.GetItemIndex("battleback_vf_default");
@@ -50,13 +53,16 @@ internal partial class BattlebackBGMEditorComponent : Control
 				
 		BGMDropdown.ItemSelected += idx =>
 		{
-			BGMPreview.Stop();
+			bool otherPlaying = OtherPreviewPlaying;
+			if (!otherPlaying)
+				BGMPreview.Stop();
 			BGMPlayerTimer.Text = "00:00.00";
 			BGMPlayer.Value = 0;
 			BGMPlayer.MaxValue = 0;
 			BGMPlayer.Editable = true;
 			BGMPlayButton.Text = "Play";
 			BGMPitch.Value = 1;
+			TrackLoopPoint = 0;
 			LoopPoint.Value = 0;
 			LoopPoint.MaxValue = 0;
 			PreviewingBGM = false;
@@ -64,14 +70,18 @@ internal partial class BattlebackBGMEditorComponent : Control
 			if (AudioManager.Instance.TryGetBGM(bgm, out AudioStreamOggVorbis s))
 			{
 				double trackLoopPoint = AudioManager.Instance.GetDefaultBGMLoopOffset(bgm);
-				SetPreviewStream(s, trackLoopPoint);
+				if (!otherPlaying)
+					SetPreviewStream(s, trackLoopPoint);
 				BGMPlayer.MaxValue = s.GetLength();
 				LoopPoint.MaxValue = s.GetLength();
 				LoopPoint.Value = trackLoopPoint;
 				TrackLoopPoint = LoopPoint.Value;
 				BGMPlayButton.Text = "Play";
-				BGMPreview.Play();
-				BGMPreview.StreamPaused = true;
+				if (!otherPlaying)
+				{
+					BGMPreview.Play();
+					BGMPreview.StreamPaused = true;
+				}
 			}
 		};
 		
@@ -82,9 +92,13 @@ internal partial class BattlebackBGMEditorComponent : Control
 
 			if (BGMPlayButton.Text == "Play")
 			{
+				if (!AudioManager.Instance.TryGetBGM(SelectedBGM, out AudioStreamOggVorbis s))
+					return;
 				BGMPlayButton.Text = "Pause";
-				BGMPreview.StreamPaused = false;
-				BGMPreview.Seek((float)BGMPlayer.Value);
+				SetPreviewStream(s, LoopPoint.Value);
+				BGMPlayer.MaxValue = s.GetLength();
+				BGMPreview.PitchScale = (float)BGMPitch.Value;
+				BGMPreview.Play((float)BGMPlayer.Value);
 				BGMPlayer.Editable = false;
 				PreviewingBGM = true;
 			}
@@ -104,7 +118,12 @@ internal partial class BattlebackBGMEditorComponent : Control
 
 		LoopPoint.ValueChanged += value =>
 		{
-			if (BGMPreview.Stream is AudioStreamOggVorbis s)
+			if (value == 0 && TrackLoopPoint > 0)
+			{
+				LoopPoint.Value = TrackLoopPoint;
+				return;
+			}
+			if (!OtherPreviewPlaying && BGMPreview.Stream is AudioStreamOggVorbis s)
 			{
 				if (value < s.GetLength())
 					s.LoopOffset = value;
@@ -118,7 +137,8 @@ internal partial class BattlebackBGMEditorComponent : Control
 
 		BGMPitch.ValueChanged += value =>
 		{
-			BGMPreview.PitchScale = (float)value;
+			if (!OtherPreviewPlaying)
+				BGMPreview.PitchScale = (float)value;
 		};
     }
 
@@ -133,7 +153,6 @@ internal partial class BattlebackBGMEditorComponent : Control
     public void Load()
     {
 	    BattlebackDropdown.EmitSignal(OptionButton.SignalName.ItemSelected, BattlebackDropdown.Selected);
-	    BattlebackPreview.SetBattleback(SelectedBattleback);
 	    string bgm = BGMDropdown.GetItemText(BGMDropdown.Selected);
 	    if (AudioManager.Instance.TryGetBGM(bgm, out AudioStreamOggVorbis s))
 	    {
@@ -213,6 +232,7 @@ internal partial class BattlebackBGMEditorComponent : Control
 	    set => LoopPoint.Value = value > 0 ? value : TrackLoopPoint;
     }
 
+    private bool OtherPreviewPlaying => !PreviewingBGM && BGMPreview.Playing && !BGMPreview.StreamPaused;
     private bool PreviewingBGM;
     private double TrackLoopPoint;
     private AudioStreamPlayer BGMPreview;

@@ -24,7 +24,7 @@ KeepEnergyCheckbox = NodePath("MarginContainer/VBoxContainer/Settings/KeepEnergy
 AddEnemyButton = NodePath("MarginContainer/VBoxContainer/AddEnemy")
 Enemies = NodePath("MarginContainer/VBoxContainer/EnemyTabs")
 EnemyEditor = ExtResource("2_hx5ke")
-EnemyParent = NodePath("EnemyParent")
+EnemyParent = NodePath("EnemyParent/Sprites")
 
 [node name="MarginContainer" type="MarginContainer" parent="." unique_id=520113397]
 layout_mode = 2
@@ -90,3 +90,5 @@ theme_override_styles/tab_hovered = ExtResource("4_f0a1o")
 theme_override_styles/tab_selected = ExtResource("5_1dmn7")
 
 [node name="EnemyParent" type="Node" parent="." unique_id=1849829334]
+
+[node name="Sprites" type="Node2D" parent="EnemyParent"]

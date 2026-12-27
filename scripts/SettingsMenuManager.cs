@@ -13,7 +13,15 @@ public partial class SettingsMenuManager : Control
 	public override void _Ready()
 	{
 		ConfigFile config = new();
-		bool generate = config.Load("user://settings.cfg") != Error.Ok;
+		Error loadError = config.Load(SettingsPath);
+		bool generate = loadError != Error.Ok;
+		if (generate && loadError != Error.FileNotFound)
+		{
+			GD.PrintErr($"Failed to load settings ({loadError}), keeping a copy at {SettingsPath}.bak");
+			Error backupError = DirAccess.CopyAbsolute(SettingsPath, SettingsPath + ".bak");
+			if (backupError != Error.Ok)
+				GD.PrintErr($"Failed to back up settings: {backupError}");
+		}
 		if (generate)
 			GD.PushWarning("Generating new settings file...");
 
@@ -56,6 +64,11 @@ public partial class SettingsMenuManager : Control
 
 		TitleLoopPointSpinBox.ValueChanged += value =>
 		{
+			if (value == 0 && TitleTrackLoopPoint > 0)
+			{
+				TitleLoopPointSpinBox.Value = TitleTrackLoopPoint;
+				return;
+			}
 			double point = value == TitleTrackLoopPoint ? 0 : value;
 			if (AudioManager.Instance.TryGetBGM(TitleBGM, out _))
 				TitleBGMLoopPoint = point;
@@ -333,7 +346,13 @@ public partial class SettingsMenuManager : Control
 			}
 		}
 		
-		config.Save("user://settings.cfg");
+		string text = config.EncodeToText();
+		string failure;
+		using (FileAccess file = FileAccess.Open(SettingsPath + ".tmp", FileAccess.ModeFlags.Write))
+			failure = file == null ? FileAccess.GetOpenError().ToString() : file.StoreString(text) ? null : file.GetError().ToString();
+		failure ??= PresetManager.ReplaceFile(SettingsPath + ".tmp", SettingsPath, System.Text.Encoding.UTF8.GetByteCount(text));
+		if (failure != null)
+			GD.PrintErr($"Failed to save settings: {failure}");
 	}
 
 	/// <summary>
@@ -362,6 +381,7 @@ public partial class SettingsMenuManager : Control
 		return "Unbound";
 	}
 
+	private const string SettingsPath = "user://settings.cfg";
 	private static readonly int[] AspectWidths = [0, 640, 768, 852, 1120];
 	private static readonly int[] WindowScales = [1, 2];
 	private Window.ModeEnum LastWindowMode;

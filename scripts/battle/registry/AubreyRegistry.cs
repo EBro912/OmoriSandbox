@@ -159,7 +159,7 @@ internal static class AubreyRegistry
 			},
 			effect: async (self, target) =>
 			{
-				await AnimationManager.Instance.WaitForAnimation(46, target);
+				AnimationManager.Instance.PlayAnimation(46, target);
 				await Wait.Milliseconds(500);
 				if (target.IsFeeling("happy"))
 				{
@@ -173,6 +173,7 @@ internal static class AubreyRegistry
 				}
 				else
 				{
+					await AnimationManager.Instance.WaitForAnimation(123, target);
 					BattleLogManager.Instance.QueueMessage(self, target, "[actor] attacks [target]!");
 					BattleManager.Instance.Damage(self, target,
 						() => self.CurrentStats.ATK * 2.25f - target.CurrentStats.DEF, neverMiss: false);
@@ -210,24 +211,22 @@ internal static class AubreyRegistry
 			{
 				BattleLogManager.Instance.QueueMessage(self, "[actor] throws her weapon!");
 				await AnimationManager.Instance.WaitForScreenAnimation(33, targets[0] is Enemy);
-				int enemies = targets.Count;
+				float multiplier = targets.Count switch
+				{
+					1 => 3f,
+					2 => 2.5f,
+					_ => 2f
+				};
+				// VANILLA BUG: the base damage is cached from the first enemy hit, so every other enemy takes damage based on that enemy's DEF
+				float baseDamage = 0f;
 				foreach (Actor enemy in targets)
 				{
-					switch (enemies)
+					BattleManager.Instance.Damage(self, enemy, () =>
 					{
-						case 1:
-							BattleManager.Instance.Damage(self, enemy,
-								() => self.CurrentStats.ATK * 3f - enemy.CurrentStats.DEF, false);
-							break;
-						case 2:
-							BattleManager.Instance.Damage(self, enemy,
-								() => self.CurrentStats.ATK * 2.5f - enemy.CurrentStats.DEF, false);
-							break;
-						default:
-							BattleManager.Instance.Damage(self, enemy,
-								() => self.CurrentStats.ATK * 2f - enemy.CurrentStats.DEF, false);
-							break;
-					}
+						if (baseDamage == 0f)
+							baseDamage = self.CurrentStats.ATK * multiplier - enemy.CurrentStats.DEF;
+						return baseDamage;
+					}, false);
 				}
 			}
 		);
@@ -545,10 +544,10 @@ internal static class AubreyRegistry
 			effect: async (self, target) =>
 			{
 				await AnimationManager.Instance.WaitForAnimation(32, target);
-				BattleLogManager.Instance.QueueMessage(self, target, "[actor] hits a home run!");
+				BattleLogManager.Instance.QueueMessage(self, target, "[actor] knocks [target]\nout of the park!");
 				int damage = BattleManager.Instance.Damage(self, target,
 					() => self.CurrentStats.ATK * 4f - target.CurrentStats.DEF,
-					false, neverCrit: true);
+					false);
 				// the instant-defeat effect only applies if the attack lands
 				if (damage > -1)
 				{

@@ -21,8 +21,9 @@
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="StbImageNext" Version="1.2.2" />
   </ItemGroup>
-  <ItemGroup Condition="'$(OmoriMobileBuild)' == 'true'">
+  <ItemGroup Condition="'$(OmoriMobileBuild)' == 'true' or '$(Configuration)' == 'ExportDebug' or '$(Configuration)' == 'ExportRelease'">
     <Compile Remove="examples/**" />
+    <Compile Remove="tests/**" />
   </ItemGroup>
   <ItemGroup>
     <!-- Discord Game SDK native library for Linux -->

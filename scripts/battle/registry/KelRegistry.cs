@@ -87,7 +87,7 @@ internal static class KelRegistry
 			effect: async (self, targets) =>
 			{
 				AudioManager.Instance.PlaySFX("BA_dodge", volume: 0.9f);
-				BattleLogManager.Instance.QueueMessage(self, "[actor] starts taunting all the foes!");
+				BattleLogManager.Instance.QueueMessage(self, "[actor] starts taunting the foes!");
 				BattleLogManager.Instance.QueueMessage("All foes' HIT RATE fell for the turn!");
 				self.AddStatModifier("Taunt");
 				foreach (Actor enemy in targets)
@@ -559,7 +559,7 @@ internal static class KelRegistry
 		int held = who.CurrentEmotion.Group == next.Group ? who.CurrentEmotion.Tier : 0;
 		bool applies = held == tier
 			? who is not Enemy && !who.IsImmuneToEmotion(next)
-			: held < tier && !who.IsEmotionLocked && who.IsEmotionValid(next) && !who.IsImmuneToEmotion(next);
+			: held < tier && who.CanFeelNow(next);
 		if (applies)
 			BattleLogManager.Instance.QueueMessage(next.FeelsMessage(who.Name));
 		else

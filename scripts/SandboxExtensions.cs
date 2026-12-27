@@ -42,6 +42,21 @@ public static class SandboxExtensions
         return !string.IsNullOrWhiteSpace(path) && !path.Contains("..") && !path.Contains("://") && !Path.IsPathRooted(path);
     }
 
+    internal static Texture2D LoadModTexture(string path, string kind)
+    {
+        if (!IsSafeModPath(path))
+        {
+            GD.PushError($"Invalid {kind} path '{path}' (path traversal not allowed)");
+            return null;
+        }
+        if (!FileAccess.FileExists("user://mods/" + path))
+        {
+            GD.PushError($"Failed to find {kind} at path: user://mods/{path}");
+            return null;
+        }
+        return ImageTexture.CreateFromImage(Image.LoadFromFile("user://mods/" + path));
+    }
+
     internal static bool IsHiddenModEntry(string name)
     {
         return name.StartsWith('.') || name == "__MACOSX";

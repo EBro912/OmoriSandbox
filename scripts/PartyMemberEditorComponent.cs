@@ -108,22 +108,26 @@ internal partial class PartyMemberEditorComponent : Control
 		};
 	}
 
-	public void Init(Control battleCard, int position)
+	private void BindCard(Control battleCard, int position)
 	{
 		BattleCard = battleCard;
 		Animator = BattleCard.GetNode<StateAnimator>("Battlecard/StateAnimatorComponent");
 		Face = BattleCard.GetNode<AnimatedSprite2D>("Battlecard/Face");
 		HealthLabel = BattleCard.GetNode<Label>("Battlecard/Health/HealthLabel");
 		JuiceLabel = BattleCard.GetNode<Label>("Battlecard/Juice/JuiceLabel");
-		
 		ActorPosition = position;
-		FollowupSetDropdown.Selected = FollowupSetDropdown.GetItemIndex(FollowupSets.DefaultIdForPosition(position));
 
 		RemoveButton.Pressed += () =>
 		{
 			BattleCard.QueueFree();
 			QueueFree();
 		};
+	}
+
+	public void Init(Control battleCard, int position)
+	{
+		BindCard(battleCard, position);
+		FollowupSetDropdown.Selected = FollowupSetDropdown.GetItemIndex(FollowupSets.DefaultIdForPosition(position));
 
 		WeaponDropdown.Selected = 1;
 		// charms are optional so we can leave it unselected
@@ -139,33 +143,30 @@ internal partial class PartyMemberEditorComponent : Control
 
 	public void Init(Control battleCard, string name, string weapon, string charm, int level, string followupSetId, string emotion, string[] skills, int position, Stats adjustedStats)
 	{
-		BattleCard = battleCard;
-		Animator = BattleCard.GetNode<StateAnimator>("Battlecard/StateAnimatorComponent");
-		Face = BattleCard.GetNode<AnimatedSprite2D>("Battlecard/Face");
-		HealthLabel = BattleCard.GetNode<Label>("Battlecard/Health/HealthLabel");
-		JuiceLabel = BattleCard.GetNode<Label>("Battlecard/Juice/JuiceLabel");
+		BindCard(battleCard, position);
 		StatAdjustmentEditor.SetStats(adjustedStats);
 
-		ActorPosition = position;
-
-		RemoveButton.Pressed += () =>
-		{
-			BattleCard.QueueFree();
-			QueueFree();
-		};
-		
 		ActorDropdown.Selected = ActorDropdown.GetItemIndex(name);
 		Populate(name);
-		WeaponDropdown.Selected = WeaponDropdown.GetItemIndex(EquipmentItem(weapon));
-		CharmDropdown.Selected = CharmDropdown.GetItemIndex(EquipmentItem(charm));
-		EmotionDropdown.Selected = EmotionDropdown.GetItemIndex(emotion);
+		SelectEquipmentItem(WeaponDropdown, weapon, name, "weapon");
+		SelectEquipmentItem(CharmDropdown, charm, name, "charm");
+		int emotionIndex = EmotionDropdown.GetItemIndex(emotion);
+		if (emotionIndex == -1)
+		{
+			GD.PushWarning($"Party member {name} cannot be spawned as \"{emotion}\", falling back to neutral.");
+			emotionIndex = 0;
+			emotion = EmotionDropdown.GetItemText(0);
+		}
+		EmotionDropdown.Selected = emotionIndex;
 		int followupIndex = FollowupSetDropdown.GetItemIndex(followupSetId);
 		FollowupSetDropdown.Selected = followupIndex != -1
 			? followupIndex
 			: FollowupSetDropdown.GetItemIndex(FollowupSets.DefaultIdForPosition(position));
+		level = Math.Clamp(level, 1, SelectedPartyMember.HPTree.Length);
 		LevelSlider.SetValueNoSignal(level);
 		LevelSliderValue.Text = level.ToString();
 		UpdateState(emotion);
+		skills ??= [SelectedPartyMember.DefaultAttackSkill ?? "OAttack"];
 		if (skills.Length > 0)
 		{
 			// first index should always be the attack skill
@@ -183,6 +184,17 @@ internal partial class PartyMemberEditorComponent : Control
 	private static string EquipmentItem(string name)
 	{
 		return name == null || name.Equals("none", StringComparison.OrdinalIgnoreCase) ? "None" : name;
+	}
+
+	private static void SelectEquipmentItem(OptionButton dropdown, string equipment, string member, string kind)
+	{
+		int index = dropdown.GetItemIndex(EquipmentItem(equipment));
+		if (index == -1)
+		{
+			GD.PushWarning($"Unknown {kind} \"{equipment}\" for party member {member}, falling back to None.");
+			index = 0;
+		}
+		dropdown.Selected = index;
 	}
 
 	public void Populate(string who)

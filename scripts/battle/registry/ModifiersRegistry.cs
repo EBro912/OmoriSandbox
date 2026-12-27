@@ -74,6 +74,7 @@ internal static class ModifiersRegistry
 		Modifiers.Add("CallForFriendDelay", () => new CallForFriendDelayModifier());
 		Modifiers.Add("Stunned", () => new StunnedModifier().WithReapplyAllowed());
 		Modifiers.Add("Tickle", () => new StatModifier(1));
+		Modifiers.Add("BossmanFocus", () => new StatModifier(2));
 		Modifiers.Add("RandomEmotion", () => new StatModifier(1));
 		Modifiers.Add("MinionBarrier", () => new MinionBarrierModifier());
 		Modifiers.Add("Taunt", () => new StatModifier(1));
@@ -90,7 +91,7 @@ internal static class ModifiersRegistry
 		Modifiers.Add("PlutoCharging", () => new StatModifier(2, new StatBonus(StatType.DEF, 3f)));
 		Modifiers.Add("PlutoBuff", () => new StatModifier(new StatBonus(StatType.ATK, 1.5f), new StatBonus(StatType.DEF, 1.5f), new StatBonus(StatType.LCK, 1.5f), new StatBonus(StatType.SPD, 10f)));
 		Modifiers.Add("Encore", () => new EncoreStatModifier(3).WithActionEndTicking());
-		Modifiers.Add("SalesTag", () => new SalesTagStatModifier());
+		Modifiers.Add("SalesTag", () => new SalesTagStatModifier().WithBypassDeathRemoval());
 		Modifiers.Add("LuckyToken", () => new SecondChanceStatModifier(-1).WithBypassRecoverAllRemoval().WithBypassDeathRemoval());
 		Modifiers.Add("Immune", () => new ImmuneStatModifier());
 		Modifiers.Add("ResistPhysical", () => new ResistPhysicalModifier());

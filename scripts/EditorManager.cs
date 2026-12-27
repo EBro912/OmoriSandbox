@@ -85,36 +85,11 @@ internal partial class EditorManager : Node
 
 		AddEnemyControl.GetChild<Button>(0).Pressed += () =>
 		{
-			AnimatedSprite2D enemySprite = new();
-			AddEnemyControl.AddChild(enemySprite);
-			EnemyEditorComponent editor = EnemyEditor.Instantiate<EnemyEditorComponent>();
-			EnemyTabs.AddChild(editor);
-			editor.Init(enemySprite);
+			EnemyEditorComponent editor = EnemyEditorComponent.AddTo(EnemyTabs, AddEnemyControl, EnemyEditor);
 			editor.SetChangesLocked(LockBGMAndBattleback.ButtonPressed);
 		};
 
-		AddItemButton.Pressed += () =>
-		{
-			HBoxContainer container = new();
-			OptionButton dropdown = new();
-			foreach (string item in Database.GetAllItemNames())
-				dropdown.AddItem(item);
-			dropdown.FitToLongestItem = false;
-			container.AddChild(dropdown);
-			SpinBox quantity = new()
-			{
-				MinValue = 1,
-				MaxValue = BattleManager.MaxItemCount,
-				Value = 1,
-				Rounded = true
-			};
-			container.AddChild(quantity);
-			Button remove = new();
-			remove.Text = "X";
-			remove.Pressed += container.QueueFree;
-			container.AddChild(remove);
-			ItemContainer.AddChild(container);
-		};
+		AddItemButton.Pressed += () => AddItemRow();
 
 		SearchButton.Pressed += () =>
 		{
@@ -311,7 +286,7 @@ internal partial class EditorManager : Node
 		}
 		
 
-		if (PresetManager.Instance.PresetExists(PresetInput.Text))
+		if (PresetManager.Instance.PresetExists(PresetInput.Text) || PresetManager.Instance.FileTaken(PresetInput.Text))
 		{
 			ShowConfirm("A preset with this name already exists.\nDo you want to overwrite it?", Save);
 		}
@@ -489,36 +464,12 @@ internal partial class EditorManager : Node
 
 		foreach (KeyValuePair<string, int> entry in preset.Items)
 		{
-			HBoxContainer container = new();
-			OptionButton dropdown = new();
-			foreach (string item in Database.GetAllItemNames())
-				dropdown.AddItem(item);
-			dropdown.FitToLongestItem = false;
-			container.AddChild(dropdown);
-			SpinBox quantity = new()
+			if (!Database.GetAllItemNames().Contains(entry.Key))
 			{
-				MinValue = 1,
-				MaxValue = BattleManager.MaxItemCount,
-				Value = entry.Value,
-				Rounded = true
-			};
-			container.AddChild(quantity);
-			Button remove = new();
-			remove.Text = "X";
-			remove.Pressed += () =>
-			{
-				container.QueueFree();
-			};
-			container.AddChild(remove);
-			ItemContainer.AddChild(container);
-			for (int i = 0; i < dropdown.ItemCount; i++)
-			{
-				if (dropdown.GetItemText(i) == entry.Key)
-				{
-					dropdown.Selected = i;
-					break;
-				}
+				GD.PushWarning($"Skipping unknown item \"{entry.Key}\" in preset");
+				continue;
 			}
+			AddItemRow(entry.Key, entry.Value);
 		}
 		
 		foreach (BattlePresetActor entry in preset.Actors)
@@ -544,18 +495,7 @@ internal partial class EditorManager : Node
 		if (preset.Type is GameModeType.Normal)
 		{
 			foreach (BattlePresetEnemy entry in preset.Enemies)
-			{
-				if (!Database.GetAllEnemyNames().Contains(entry.Name))
-				{
-					GD.PushWarning($"Skipping unknown enemy \"{entry.Name}\" in preset");
-					continue;
-				}
-				AnimatedSprite2D enemySprite = new();
-				AddEnemyControl.AddChild(enemySprite);
-				EnemyEditorComponent editor = EnemyEditor.Instantiate<EnemyEditorComponent>();
-				EnemyTabs.AddChild(editor);
-				editor.Init(enemySprite, entry);
-			}
+				EnemyEditorComponent.AddTo(EnemyTabs, AddEnemyControl, EnemyEditor, entry);
 		}
 		else
 		{
@@ -572,18 +512,7 @@ internal partial class EditorManager : Node
 				editor.KeepStatusEffectsCheckbox.ButtonPressed = entry.KeepStatusEffects;
 				editor.KeepEnergyCheckbox.ButtonPressed = entry.KeepEnergy;
 				foreach (BattlePresetEnemy enemy in entry.Enemies)
-				{
-					if (!Database.GetAllEnemyNames().Contains(enemy.Name))
-					{
-						GD.PushWarning($"Skipping unknown enemy \"{enemy.Name}\" in preset");
-						continue;
-					}
-					AnimatedSprite2D enemySprite = new();
-					editor.EnemyParent.AddChild(enemySprite);
-					EnemyEditorComponent subEditor = EnemyEditor.Instantiate<EnemyEditorComponent>();
-					editor.Enemies.AddChild(subEditor);
-					subEditor.Init(enemySprite, enemy);
-				}
+					editor.AddEnemy(enemy);
 				editor.HideEnemies();
 			}
 
@@ -938,6 +867,31 @@ internal partial class EditorManager : Node
 
 		PresetInput.Text = string.Empty;
 		MainTabs.CurrentTab = 0;
+	}
+
+	private void AddItemRow(string name = null, int amount = 1)
+	{
+		HBoxContainer container = new();
+		OptionButton dropdown = new();
+		foreach (string item in Database.GetAllItemNames())
+			dropdown.AddItem(item);
+		dropdown.FitToLongestItem = false;
+		container.AddChild(dropdown);
+		SpinBox quantity = new()
+		{
+			MinValue = 1,
+			MaxValue = BattleManager.MaxItemCount,
+			Value = amount,
+			Rounded = true
+		};
+		container.AddChild(quantity);
+		Button remove = new();
+		remove.Text = "X";
+		remove.Pressed += container.QueueFree;
+		container.AddChild(remove);
+		ItemContainer.AddChild(container);
+		if (name != null)
+			dropdown.Selected = dropdown.GetItemIndex(name);
 	}
 
 	private static BattlePresetEnemy ToSavedEnemy(EnemyEditorComponent editor)

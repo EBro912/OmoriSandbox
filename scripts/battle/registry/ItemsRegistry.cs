@@ -97,7 +97,7 @@ internal static class ItemsRegistry
 			effect: async (self, target) =>
 			{
 				BattleLogManager.Instance.QueueMessage(self, target, "[actor] uses GRAPE SODA!");
-				AnimationManager.Instance.PlayAnimation(212, target);
+				AnimationManager.Instance.PlayAnimation(213, target);
 				// grape soda uses emotion due to an oversight
 				BattleManager.Instance.HealJuice(self, target, () => target.CurrentStats.MaxJuice * 0.8);
 				await Task.CompletedTask;
@@ -213,12 +213,8 @@ internal static class ItemsRegistry
 				BattleLogManager.Instance.QueueMessage(self, target, "[actor] uses LIFE JAM!");
 				if (!target.IsToast)
 				{
-					target = BattleManager.Instance.GetFirstDeadPartyMember();
-					if (target == null)
-					{
-						BattleLogManager.Instance.QueueMessage("It had no effect.");
-						return;
-					}
+					BattleLogManager.Instance.QueueMessage("It had no effect.");
+					return;
 				}
 				await AnimationManager.Instance.WaitForAnimation(269, target);
 				if (BattleManager.Instance.PartyHasLivingCharm("Breadphones"))
@@ -241,12 +237,8 @@ internal static class ItemsRegistry
 			   BattleLogManager.Instance.QueueMessage(self, target, "[actor] uses DINO JAM!");
 			   if (!target.IsToast)
 			   {
-				   target = BattleManager.Instance.GetFirstDeadPartyMember();
-				   if (target == null)
-				   {
-					   BattleLogManager.Instance.QueueMessage("It had no effect.");
-					   return;
-				   }
+				   BattleLogManager.Instance.QueueMessage("It had no effect.");
+				   return;
 			   }
 			   await AnimationManager.Instance.WaitForAnimation(269, target);
 			   target.Revive(target.CurrentStats.MaxHP);
@@ -342,6 +334,7 @@ internal static class ItemsRegistry
 			effect: async (self, target) =>
 			{
 				BattleLogManager.Instance.QueueMessage(self, target, "[actor] uses BIG RUBBER BAND!");
+				await AnimationManager.Instance.WaitForAnimation(123, target);
 				BattleManager.Instance.Damage(self, target, () => 150, true, 0, neverCrit: true, ignoreEmotion: !SettingsMenuManager.Instance.ToysUseEmotionDamage);
 				await AnimationManager.Instance.WaitForAnimation(219, target);
 				target.AddStatModifier("DefenseDown");
@@ -784,7 +777,7 @@ internal static class ItemsRegistry
 
 	private static void AddFarawaySnack(string id, string description, int amount, int iconIndex, string flavor, bool juice = false, Func<Actor, bool> favoriteOf = null)
 	{
-		string name = id.Replace(" (Faraway)", "").ToUpperInvariant();
+		string name = id.Replace(" (Faraway)", "").ToUpper();
 		Items[id] = new Item(
 			name: name,
 			description: description,

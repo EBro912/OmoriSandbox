@@ -164,13 +164,7 @@ public partial class BattleLogManager : Control
 		}
 		if (ModIconSheets.TryGetValue(path, out Texture2D cached))
 			return cached;
-		Texture2D loaded = null;
-		if (!SandboxExtensions.IsSafeModPath(path))
-			GD.PushError($"Invalid icon spritesheet path '{path}' (path traversal not allowed)");
-		else if (!FileAccess.FileExists("user://mods/" + path))
-			GD.PushError("Failed to find icon spritesheet at path: user://mods/" + path);
-		else
-			loaded = ImageTexture.CreateFromImage(Image.LoadFromFile("user://mods/" + path));
+		Texture2D loaded = SandboxExtensions.LoadModTexture(path, "icon spritesheet");
 		ModIconSheets[path] = loaded;
 		return loaded;
 	}

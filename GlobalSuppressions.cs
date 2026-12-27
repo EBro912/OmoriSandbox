@@ -6,3 +6,4 @@
 using System.Diagnostics.CodeAnalysis;
 
 [assembly: SuppressMessage("Style", "IDE0130:Namespace does not match folder structure", Justification = "Namespace names should not include the scripts folder in the name", Scope = "module")]
+[assembly: SuppressMessage("Usage", "CA2255:The 'ModuleInitializer' attribute should not be used in libraries", Justification = "The culture has to be set before any other game code runs", Scope = "member", Target = "~M:OmoriSandbox.GameManager.UseInvariantCulture")]

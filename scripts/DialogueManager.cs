@@ -45,6 +45,7 @@ public partial class DialogueManager : Node2D
 	private RichTextLabel Measure;
 	private Tween OpenCloseTween;
 	private Tween CursorFadeTween;
+	private Tween ChoiceOpenTween;
 
 	private static readonly string[] ParagraphTags = ["[center]", "[right]", "[fill]", "[left]"];
 
@@ -151,10 +152,7 @@ public partial class DialogueManager : Node2D
 				{
 					Cursor.Visible = false;
 					Text.Visible = false;
-					ChoiceBox.Visible = false;
-					ChoiceTextParent.Visible = false;
-					ChoiceBox.CustomMinimumSize = new Vector2(110, 20);
-					ChoiceBox.OffsetLeft = CHOICE_BOX_DEFAULT_LEFT;
+					HideChoiceBox();
 					WaitingForAnimation = true;
 					AnimateClose();
 				}
@@ -162,10 +160,7 @@ public partial class DialogueManager : Node2D
 				{
 					// more messages are queued, emit the choice now and move on
 					Cursor.Visible = false;
-					ChoiceBox.Visible = false;
-					ChoiceTextParent.Visible = false;
-					ChoiceBox.CustomMinimumSize = new Vector2(110, 20);
-					ChoiceBox.OffsetLeft = CHOICE_BOX_DEFAULT_LEFT;
+					HideChoiceBox();
 					// capture before BeginMessage overwrites the choice state
 					string choice = CurrentChoices[ChoiceIndex];
 					HasChoice = false;
@@ -504,7 +499,7 @@ public partial class DialogueManager : Node2D
 		int end = i;
 		while (end < input.Length && char.IsAsciiLetter(input[end]))
 			end++;
-		string code = input[i..end].ToUpperInvariant();
+		string code = input[i..end].ToUpper();
 		int last = end - 1;
 		int frames = 0;
 		if (end < input.Length && input[end] == '[')
@@ -597,9 +592,19 @@ public partial class DialogueManager : Node2D
 
 	private void WaitForChoice()
 	{
-		WaitingForChoice = true;
+		WaitingForAnimation = true;
 		ChoiceBox.Visible = true;
 		AnimateChoiceOpen();
+	}
+
+	private void HideChoiceBox()
+	{
+		ChoiceOpenTween?.Kill();
+		ChoiceOpenTween = null;
+		ChoiceBox.Visible = false;
+		ChoiceTextParent.Visible = false;
+		ChoiceBox.CustomMinimumSize = new Vector2(110, 20);
+		ChoiceBox.OffsetLeft = CHOICE_BOX_DEFAULT_LEFT;
 	}
 
 	/// <summary>
@@ -831,10 +836,12 @@ public partial class DialogueManager : Node2D
 		ChoiceBox.OffsetLeft = CHOICE_BOX_RIGHT - targetWidth;
 		ChoiceTextParent.Visible = false;
 
-		Tween tween = CreateTween();
-		tween.TweenProperty(ChoiceBox, "custom_minimum_size:y", targetHeight, 0.1f);
-		tween.TweenCallback(Callable.From(() =>
+		ChoiceOpenTween = CreateTween();
+		ChoiceOpenTween.TweenProperty(ChoiceBox, "custom_minimum_size:y", targetHeight, 0.1f);
+		ChoiceOpenTween.TweenCallback(Callable.From(() =>
 		{
+			WaitingForAnimation = false;
+			WaitingForChoice = true;
 			ChoiceTextParent.Visible = true;
 			CursorFadeTween?.Kill();
 			Cursor.Modulate = Colors.White;
@@ -928,15 +935,12 @@ public partial class DialogueManager : Node2D
 		ChoiceIndex = 0;
 		CurrentChoices = null;
 		ClearChoiceLabels();
-		ChoiceBox.CustomMinimumSize = new Vector2(110, 20);
-		ChoiceBox.OffsetLeft = CHOICE_BOX_DEFAULT_LEFT;
 		// hide everything and restore the box height for the next dialogue
 		Visible = false;
 		Text.Visible = false;
 		Text.Text = "";
 		SpeakerSprite.Visible = false;
-		ChoiceBox.Visible = false;
-		ChoiceTextParent.Visible = false;
+		HideChoiceBox();
 		SetOpenness(0f);
 	}
 

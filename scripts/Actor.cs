@@ -298,6 +298,9 @@ public abstract class Actor
 	/// <summary>
 	/// Adds a new <see cref="StatModifier"/> to this actor.
 	/// </summary>
+	/// <remarks>
+	/// Does nothing while this actor is toast, unless the modifier uses <see cref="StatModifier.WithBypassDeathRemoval"/>.
+	/// </remarks>
 	/// <param name="modifier">The name of the modifier to add.</param>
 	/// <param name="turns">Overrides the default number of turns to give this modifier for. If unchanged, will use the default turn count for the modifier.</param>
 	/// <param name="silent">If true, success/failure messages will not be logged.</param>
@@ -307,7 +310,7 @@ public abstract class Actor
 			return;
 		if (StatModifiers.TryGetValue(modifier, out StatModifier m) && m is not TierStatModifier)
 		{
-			if (IsReapplyBlocked(modifier))
+			if (IsRefusedByToast(modifier, m) || IsReapplyBlocked(modifier))
 				return;
 			m.RefreshTurns();
 			GrantFreeActionTick(m);
@@ -329,7 +332,7 @@ public abstract class Actor
 			return;
 		}
 
-		if (IsReapplyBlocked(modifier))
+		if (IsRefusedByToast(modifier, mod) || IsReapplyBlocked(modifier))
 			return;
 
 		if (turns > -1)
@@ -346,6 +349,9 @@ public abstract class Actor
     /// <summary>
     /// Adds a new <see cref="TierStatModifier"/> to this actor.
     /// </summary>
+    /// <remarks>
+    /// Does nothing while this actor is toast, unless the modifier uses <see cref="StatModifier.WithBypassDeathRemoval"/>.
+    /// </remarks>
     /// <param name="modifier">The name of the tier modifier to add.</param>
     /// <param name="tier">The tier that this modifier will start at.</param>
     /// <param name="turns">The number of turns left the modifier will start at. If unchanged (-1), the modifier's registered duration is kept.</param>
@@ -382,6 +388,9 @@ public abstract class Actor
 			return;
 		}
 
+		if (IsRefusedByToast(modifier, t))
+			return;
+
 		if (CombineEnabled && t.CounterpartId != null
 			&& StatModifiers.TryGetValue(t.CounterpartId, out StatModifier c)
 			&& c is TierStatModifier counterpart)
@@ -390,6 +399,7 @@ public abstract class Actor
 			if (net > 0)
 			{
 				counterpart.ReduceTier(net);
+				GrantFreeActionTick(counterpart);
 				GD.Print("Reduced tier of " + t.CounterpartId + " on " + Name + " to " + net + " via " + modifier);
 				if (!silent && t.SuccessMessage != null)
 					ShowStatMessage(t.SuccessMessage);
@@ -419,6 +429,7 @@ public abstract class Actor
 			bool success = existing.ApplyTier(tier);
 			if (success)
 			{
+				GrantFreeActionTick(existing);
                 GD.Print("Increased tier of " + modifier + " on " + Name + " to " + existing.CurrentTier);
 			}
 			if (!silent && existing.SuccessMessage != null)
@@ -433,6 +444,7 @@ public abstract class Actor
 		t.WithTier(tier);
 		if (turns > -1)
 			t.SetTurnsLeft(turns);
+		GrantFreeActionTick(t);
 		InsertStatModifier(modifier, t);
 		GD.Print("Added modifier " + modifier + " to " + Name);
 		if (!silent && t.SuccessMessage != null)
@@ -453,10 +465,13 @@ public abstract class Actor
 	{
 		if (!StatModifiers.TryGetValue(modifier, out StatModifier mod) || mod is not TierStatModifier tier)
 			return;
-		if (IsReapplyBlocked(modifier, tier.CurrentTier))
+		if (IsRefusedByToast(modifier, tier) || IsReapplyBlocked(modifier, tier.CurrentTier))
 			return;
 		if (refreshTurns)
+		{
 			tier.RefreshTurns();
+			GrantFreeActionTick(tier);
+		}
 		if (!silent && tier.FailureMessage != null)
 			ShowStatMessage(tier.FailureMessage);
 	}
@@ -799,6 +814,14 @@ public abstract class Actor
 		return false;
 	}
 
+	private bool IsRefusedByToast(string modifier, StatModifier mod)
+	{
+		if (!IsToast || mod.BypassesDeathRemoval)
+			return false;
+		GD.Print("Refused modifier " + modifier + " on " + Name + " (toast)");
+		return true;
+	}
+
 	private void EraseResisted(StatModifier mod)
 	{
 		foreach (string resisted in mod.Resists)
@@ -1074,9 +1097,7 @@ public abstract class Actor
 			return 0;
 
 		DamageTakenThisAction += damage;
-		CurrentHP -= damage;
-		if (CurrentHP < 0)
-			CurrentHP = 0;
+		CurrentHP = Math.Max(CurrentHP - damage, 0);
 
 		if (this is PartyMember member && member.HasPlotArmor && CurrentHP == 0 && !member.HasUsedPlotArmor)
 		{
@@ -1106,9 +1127,7 @@ public abstract class Actor
 		if (damage <= 0)
 			return 0;
 
-		CurrentJuice -= damage;
-		if (CurrentJuice < 0)
-			CurrentJuice = 0;
+		CurrentJuice = Math.Max(CurrentJuice - damage, 0);
 		return damage;
     }
 
@@ -1118,12 +1137,10 @@ public abstract class Actor
     /// <param name="health">The amount of health to heal.</param>
     /// <param name="applyDebugScale">Whether Debug Damage should multiply the amount. Pass false for amounts that already went through the damage pipeline or were derived from its output.</param>
     /// <returns>The amount healed, after any Debug Damage scaling. It can be more than the HEART actually restored.</returns>
-    public int Heal(int health, bool applyDebugScale = true)
+    public virtual int Heal(int health, bool applyDebugScale = true)
 	{
 		health = DebugScaled(health, applyDebugScale);
-		CurrentHP += health;
-		if (CurrentHP > CurrentStats.MaxHP)
-			CurrentHP = CurrentStats.MaxHP;
+		CurrentHP = Math.Min(CurrentHP + health, CurrentStats.MaxHP);
 		return health;
 	}
 
@@ -1133,12 +1150,10 @@ public abstract class Actor
 	/// <param name="juice">The amount of juice to heal.</param>
 	/// <param name="applyDebugScale">Whether Debug Damage should multiply the amount. Pass false for amounts that already went through the damage pipeline or were derived from its output.</param>
 	/// <returns>The amount healed, after any Debug Damage scaling. It can be more than the JUICE actually restored.</returns>
-	public int HealJuice(int juice, bool applyDebugScale = true)
+	public virtual int HealJuice(int juice, bool applyDebugScale = true)
 	{
 		juice = DebugScaled(juice, applyDebugScale);
-		CurrentJuice += juice;
-		if (CurrentJuice > CurrentStats.MaxJuice)
-			CurrentJuice = CurrentStats.MaxJuice;
+		CurrentJuice = Math.Min(CurrentJuice + juice, CurrentStats.MaxJuice);
 		return juice;
 	}
 	
@@ -1355,7 +1370,12 @@ public abstract class Actor
 	/// <returns>True if the emotion exists and this actor can feel it, false for unknown ids and while <see cref="IsEmotionLocked"/> is true.</returns>
 	public bool IsEmotionValid(string id)
 	{
-		return !IsEmotionLocked && Database.TryGetEmotion(id, out Emotion emotion) && IsEmotionValid(emotion) && !IsImmuneToEmotion(emotion);
+		return Database.TryGetEmotion(id, out Emotion emotion) && CanFeelNow(emotion);
+	}
+
+	internal bool CanFeelNow(Emotion emotion)
+	{
+		return !IsEmotionLocked && IsEmotionValid(emotion) && !IsImmuneToEmotion(emotion);
 	}
 
     /// <summary>
@@ -1391,7 +1411,10 @@ public abstract class Actor
 			return false;
 		}
 
-		if (!IsEmotionLocked && IsEmotionValid(emotion) && !IsImmuneToEmotion(emotion) && !IsReapplyBlocked(EmotionResultKey(emotion.Id)))
+		if (IsToast && emotion.Id != "neutral")
+			return false;
+
+		if (CanFeelNow(emotion) && !IsReapplyBlocked(EmotionResultKey(emotion.Id)))
 		{
 			Emotion previous = CurrentEmotion;
 			CurrentEmotion = emotion;
@@ -1407,7 +1430,7 @@ public abstract class Actor
 
 			BattleManager.Instance.RaiseGuarded(this, OnEmotionChanged, "OnEmotionChanged");
 			// only update the sprite if no animation override is active
-			if (Component != null && CurrentAnimation == null && GodotObject.IsInstanceValid(Sprite)) {
+			if (this is Enemy && Component != null && CurrentAnimation == null && GodotObject.IsInstanceValid(Sprite)) {
 				Sprite.Animation = EmotionAnimation(emotion);
 			}
 			NotifyEmotionTransform(previous, emotion);
@@ -1446,7 +1469,7 @@ public abstract class Actor
 		RemoveOtherEmotionCategories(emotion);
 		ClampHealthJuiceToMax();
 		BattleManager.Instance.RaiseGuarded(this, OnEmotionChanged, "OnEmotionChanged");
-		if (Component != null && CurrentAnimation == null && GodotObject.IsInstanceValid(Sprite))
+		if (this is Enemy && Component != null && CurrentAnimation == null && GodotObject.IsInstanceValid(Sprite))
 		{
 			Sprite.Animation = EmotionAnimation(emotion);
 		}
@@ -1510,7 +1533,7 @@ public abstract class Actor
 	{
 		if (!IsEmotionalGroup(next) && next.Id != "afraid")
 			return;
-		string own = next.Id == "afraid" ? "AFRAID" : next.GroupId.ToUpperInvariant();
+		string own = next.Id == "afraid" ? "AFRAID" : next.GroupId.ToUpper();
 		foreach (string category in EmotionCategories)
 		{
 			if (category != own)
@@ -1540,8 +1563,8 @@ public abstract class Actor
 	/// Called when the battle is over, but before the end-of-battle options appear.
 	/// </summary>
 	/// <remarks>
-	/// After every actor's hook and the <see cref="BattleManager.BattleEnded"/> event have run, the battle clears any screen tint or overlay, stops the BGS and turns <see cref="OmoriSandbox.Animation.AnimationManager.ToneBelowUI"/> off, so an effect started here doesn't stay on the end screen.
-	/// A fully opaque overlay stays when another Boss Rush stage follows, until that stage fades in.
+	/// After every actor's hook and the <see cref="BattleManager.BattleEnded"/> event have run, the battle stops the BGS. Screen tints, overlays and pictures stay on screen until the battle is exited or restarted.
+	/// Across Boss Rush stages, they are cleared and <see cref="OmoriSandbox.Animation.AnimationManager.ToneBelowUI"/> turns off, except a fully opaque overlay, which stays until that stage fades in.
 	/// </remarks>
 	/// <param name="outcome">How the battle ended.</param>
 	public virtual async Task OnEndOfBattle(BattleOutcome outcome) { await Task.CompletedTask; }

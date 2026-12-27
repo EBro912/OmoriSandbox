@@ -783,7 +783,7 @@ internal static class ConsolePortRegistry
 
 				foreach (Enemy enemy in BattleManager.Instance.GetAliveEnemies())
 				{
-					enemy.AddStatModifier("Tickle", 2);
+					enemy.AddStatModifier("BossmanFocus");
 				}
 			},
 			hidden: true
@@ -809,7 +809,7 @@ internal static class ConsolePortRegistry
 
 				foreach (PartyMember member in BattleManager.Instance.GetAllPartyMembers())
 				{
-					member.AddStatModifier("Tickle", 2);
+					member.AddStatModifier("BossmanFocus");
 				}
 			},
 			hidden: true

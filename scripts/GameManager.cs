@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Discord;
 using Godot;
@@ -46,6 +48,13 @@ public partial class GameManager : Node
 	public RandomNumberGenerator Random { get; private set; } = new();
 	internal DiscordManager DiscordManager { get; private set; }
 	public static GameManager Instance { get; private set; }
+
+	[ModuleInitializer]
+	internal static void UseInvariantCulture()
+	{
+		CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+		CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+	}
 
 	/// <summary>
 	/// The part of the battle area currently visible on screen, in battle coordinates.
@@ -353,6 +362,7 @@ public partial class GameManager : Node
 				ShowCannotStartDialog("This Boss Rush preset has no stages.\nAdd a stage in the editor.");
 				return false;
 			}
+			startingStage = Mathf.Clamp(startingStage, 0, preset.Stages.Count - 1);
 			int badStage = preset.Stages.FindIndex(stage => !stage.Enemies.Any(x => Database.HasEnemy(x.Name)));
 			if (badStage >= 0)
 			{

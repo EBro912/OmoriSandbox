@@ -105,19 +105,7 @@ public sealed class EmotionAsset
 
 	private static Texture2D LoadModTexture(string path)
 	{
-		if (path == null)
-			return null;
-		if (!SandboxExtensions.IsSafeModPath(path))
-		{
-			GD.PushError($"Invalid emotion asset path '{path}' (path traversal not allowed)");
-			return null;
-		}
-		if (!FileAccess.FileExists("user://mods/" + path))
-		{
-			GD.PushError("Failed to find emotion asset at path: user://mods/" + path);
-			return null;
-		}
-		return ImageTexture.CreateFromImage(Image.LoadFromFile("user://mods/" + path));
+		return path == null ? null : SandboxExtensions.LoadModTexture(path, "emotion asset");
 	}
 
 	/// <summary>

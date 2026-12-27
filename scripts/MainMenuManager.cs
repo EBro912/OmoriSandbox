@@ -326,16 +326,7 @@ internal partial class MainMenuManager : Node
 	// if the preset no longer exists, the first option is chosen
 	public void RestoreLastSelectedPreset()
 	{
-		string saved = SettingsMenuManager.Instance.LastSelectedPreset;
-		if (string.IsNullOrEmpty(saved))
-			return;
-
-		int index = TitlePresetDropdown.GetItemIndex(saved);
-		if (index == -1)
-			return;
-
-		TitlePresetDropdown.Selected = index;
-		UpdateStageSelectorVisiblity(index);
+		SelectTitlePreset(SettingsMenuManager.Instance.LastSelectedPreset);
 	}
 
 	internal bool IsTitleShowing => MainMenu.Visible;
@@ -538,6 +529,7 @@ internal partial class MainMenuManager : Node
 		if (loadedFrom != null)
 		{
 			ModManager.Instance.SetTried(result.FolderName, true);
+			ModManager.Instance.UpdateModCount();
 			FindModEntry(loadedFrom)?.MarkPending("Updates when you reopen the game");
 			this.ShowNoteDialog("Mod Imported", $"{name} v{info.Metadata.Version} will replace the installed\nversion when you reopen the game.");
 			return;
@@ -573,6 +565,7 @@ internal partial class MainMenuManager : Node
 			ShowModDetails("Couldn't Remove Mod", error, Colors.OrangeRed);
 			return;
 		}
+		ModManager.Instance.UpdateModCount();
 		if (!entry.IsFailed)
 		{
 			entry.MarkPending("Removed when you reopen the game");
@@ -639,9 +632,10 @@ internal partial class MainMenuManager : Node
 	{
 		int index = TitlePresetDropdown.GetItemIndex(LastLoadedPreset);
 		if (index > -1)
+			StageSelectorPreset = null;
+		SelectTitlePreset(index > -1 ? LastLoadedPreset : SelectedTitlePreset);
+		if (index > -1)
 		{
-			TitlePresetDropdown.Selected = index;
-			UpdateStageSelectorVisiblity(index);
 			SettingsMenuManager.Instance.LastSelectedPreset = LastLoadedPreset;
 			SettingsMenuManager.Instance.SaveSettings();
 		}

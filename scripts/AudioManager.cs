@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text;
 using System.Threading.Tasks;
 using Godot;
 using OmoriSandbox.Animation;
@@ -153,6 +152,7 @@ public partial class AudioManager : Node
 		{
 			if (player.Playing)
 				continue;
+			ForgetPlayingSounds(player);
 			player.Stream = stream;
 			player.PitchScale = pitch;
 			player.VolumeLinear = volume;
@@ -206,6 +206,9 @@ public partial class AudioManager : Node
 			return;
 		}
 		
+		EndTween(ref VolumeTween);
+		EndTween(ref PitchTween);
+
 		// prevent people from blowing out their eardrums
 		volume = Math.Clamp(volume, 0.001f, 3f);
 		pitch = Math.Clamp(pitch, 0.1f, 2f);
@@ -595,32 +598,13 @@ public partial class AudioManager : Node
 
 	private static double ReadLoopStart(AudioStreamOggVorbis stream)
 	{
-		foreach (Variant page in stream.PacketSequence.PacketData)
-		{
-			foreach (Variant entry in page.AsGodotArray())
-			{
-				byte[] packet = entry.AsByteArray();
-				if (packet.Length < 7 || packet[0] != 3 || Encoding.ASCII.GetString(packet, 1, 6) != "vorbis")
-					continue;
-				string comments = Encoding.ASCII.GetString(packet);
-				double rate = stream.PacketSequence.SamplingRate;
-				long loopLength = ReadTag(comments, "LOOPLENGTH=");
-				return loopLength > 0 && rate > 0 ? ReadTag(comments, "LOOPSTART=") / rate : 0;
-			}
-		}
-		return 0;
+		double rate = stream.PacketSequence.SamplingRate;
+		return ReadTag(stream, "looplength") > 0 && rate > 0 ? ReadTag(stream, "loopstart") / rate : 0;
 	}
 
-	private static long ReadTag(string comments, string key)
+	private static long ReadTag(AudioStreamOggVorbis stream, string key)
 	{
-		int start = comments.IndexOf(key, StringComparison.Ordinal);
-		if (start < 0)
-			return 0;
-		start += key.Length;
-		int end = start;
-		while (end < comments.Length && char.IsAsciiDigit(comments[end]))
-			end++;
-		return long.TryParse(comments[start..end], out long value) ? value : 0;
+		return stream.Tags.TryGetValue(key, out Variant tag) && long.TryParse(tag.AsString(), out long value) ? value : 0;
 	}
 
 	/// <summary>
@@ -646,20 +630,27 @@ public partial class AudioManager : Node
 	internal void ForceFadeBGMTo(float volume, float seconds = 1f)
 	{
 		volume = Math.Clamp(volume, 0.001f, 3f);
-		float target = Mathf.LinearToDb(volume);
-		if (VolumeTween != null)
-		{
-			VolumeTween.EmitSignal(Tween.SignalName.Finished);
-			VolumeTween.Kill();
-			VolumeTween = null;
-		}
+		EndTween(ref VolumeTween);
 		if (seconds == 0f)
-			BGM.VolumeDb = target;
+			BGM.VolumeLinear = volume;
 		else
 		{
 			VolumeTween = CreateTween();
-			VolumeTween.TweenProperty(BGM, "volume_db", target, seconds);
+			VolumeTween.TweenMethod(Callable.From<float>(value => BGM.VolumeLinear = value), BGM.VolumeLinear, volume, seconds);
 		}
+	}
+
+	private static void EndTween(ref Tween field)
+	{
+		if (field == null)
+			return;
+		Tween tween = field;
+		field = null;
+		// killed tweens don't emit finished so do it ourselves
+		tween.EmitSignal(Tween.SignalName.Finished);
+		tween.Kill();
+		field?.Kill();
+		field = null;
 	}
 
 	/// <summary>
@@ -713,13 +704,7 @@ public partial class AudioManager : Node
 			return;
 		}
 		pitch = Math.Clamp(pitch, 0.1f, 2f);
-		if (PitchTween != null)
-		{
-			// killed tweens don't emit finished so do it ourselves
-			PitchTween.EmitSignal(Tween.SignalName.Finished);
-			PitchTween.Kill();
-			PitchTween = null;
-		}
+		EndTween(ref PitchTween);
 		if (seconds == 0f)
 			BGM.PitchScale = pitch;
 		else
@@ -751,14 +736,19 @@ public partial class AudioManager : Node
 	{
 		player.PitchScale = 1f;
 		player.VolumeLinear = 1f;
+		ForgetPlayingSounds(player);
+	}
+
+	private void ForgetPlayingSounds(AudioStreamPlayer player)
+	{
+		List<string> names = [];
 		foreach ((string name, AudioStreamPlayer playing) in PlayingSounds)
 		{
 			if (playing == player)
-			{
-				PlayingSounds.Remove(name);
-				break;
-			}
+				names.Add(name);
 		}
+		foreach (string name in names)
+			PlayingSounds.Remove(name);
 	}
 
 	/// <summary>

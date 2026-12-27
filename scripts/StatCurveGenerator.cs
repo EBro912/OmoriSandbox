@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Linq;
 using Godot;
 
@@ -72,7 +71,7 @@ internal partial class StatCurveGenerator : Control
 		int[] dials = Dials[CurrentStat];
 		int levelCount = (int)LevelsSpinBox.Value;
 		LastLabel.Text = $"Level {levelCount}";
-		GrowthValueLabel.Text = (dials[2] / 10.0).ToString("0.0", CultureInfo.InvariantCulture);
+		GrowthValueLabel.Text = (dials[2] / 10.0).ToString("0.0");
 		Values = Generate(dials[0], dials[1], dials[2], levelCount);
 		Output.Text = "[" + string.Join(", ", Values) + "]";
 		Preview.QueueRedraw();

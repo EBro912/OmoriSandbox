@@ -144,7 +144,7 @@ public class StatModifier
     }
 
     /// <summary>
-    /// Keeps this modifier on its holder when they die, like the Yanfly "Bypass Death Removal" state category.
+    /// Keeps this modifier on its holder when they die, like the Yanfly "Bypass Death Removal" state category. It can also be added while they are toast.
     /// </summary>
     public StatModifier WithBypassDeathRemoval()
     {

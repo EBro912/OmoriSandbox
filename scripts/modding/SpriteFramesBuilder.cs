@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
-using Path = System.IO.Path;
+using OmoriSandbox.Extensions;
 
 namespace OmoriSandbox.Modding;
 
@@ -72,17 +72,7 @@ public class SpriteFramesBuilder
             }
             return texture;
         }
-        if (atlasPath.Contains("://") || Path.IsPathRooted(atlasPath))
-        {
-            GD.PushError($"Invalid atlas path '{atlasPath}' (path traversal not allowed)");
-            return null;
-        }
-        if (!FileAccess.FileExists("user://mods/" + atlasPath))
-        {
-            GD.PushError("Failed to find atlas at path: user://mods/" + atlasPath);
-            return null;
-        }
-        return ImageTexture.CreateFromImage(Image.LoadFromFile("user://mods/" + atlasPath));
+        return SandboxExtensions.LoadModTexture(atlasPath, "atlas");
     }
 
     /// <summary>

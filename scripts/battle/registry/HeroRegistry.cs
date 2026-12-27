@@ -26,6 +26,7 @@ internal static class HeroRegistry
 				await Wait.Milliseconds(1000);
 				await AnimationManager.Instance.WaitForAnimation(83, target);
 				BattleLogManager.Instance.QueueMessage(self, target, "[actor] attacks [target]!");
+				// TODO: base skill 143 deals a flat 240 to a target with CLAM (state 109), which MUSSEL troops add when HERO wields SHUCKER
 				BattleManager.Instance.Damage(self, target, () => self.CurrentStats.ATK * 2 - target.CurrentStats.DEF,
 					false);
 			},
@@ -41,9 +42,11 @@ internal static class HeroRegistry
 			{
 				BattleLogManager.Instance.QueueMessage(self, target, "[actor] massages [target]!");
 				await AnimationManager.Instance.WaitForScreenAnimation(86, target is Enemy);
+				bool canCalm = !target.IsEmotionLocked && target.CurrentEmotion.Id is not ("neutral" or "stressed");
 				target.SetEmotion("neutral", true);
-				if (target.CurrentEmotion.Id == "neutral")
-					BattleLogManager.Instance.QueueMessage(target.Name.ToUpper() + " calms down...");
+				BattleLogManager.Instance.QueueMessage(canCalm
+					? target.Name.ToUpper() + " calms down..."
+					: "It had no effect...");
 			}
 		).WithLastTarget(LastTargetRecord.None);
 		Skills["Charm"] = new Skill(
@@ -163,7 +166,7 @@ internal static class HeroRegistry
 			priority: 1000,
 			effect: async (self, target) =>
 			{
-				BattleLogManager.Instance.QueueMessage(self, target, "[actor] smiles.");
+				BattleLogManager.Instance.QueueMessage(self, target, "[actor] smiles at [target]!");
 				await AnimationManager.Instance.WaitForScreenAnimation(87, false);
 				await Wait.Milliseconds(332);
 				target.AddStatModifier("AttackDown");
@@ -319,12 +322,8 @@ internal static class HeroRegistry
 				BattleLogManager.Instance.QueueMessage(self, "[actor] makes HOMEMADE JAM!");
 				if (!target.IsToast)
 				{
-					target = BattleManager.Instance.GetFirstDeadPartyMember();
-					if (target == null)
-					{
-						BattleLogManager.Instance.QueueMessage("It had no effect.");
-						return;
-					}
+					BattleLogManager.Instance.QueueMessage("It had no effect.");
+					return;
 				}
 
 				await AnimationManager.Instance.WaitForAnimation(269, target);
@@ -533,7 +532,7 @@ internal static class HeroRegistry
 				await AnimationManager.Instance.WaitForAnimation(99, target);
 				BattleLogManager.Instance.QueueMessage(self, target, "[actor] attacks [target]!");
 				BattleManager.Instance.Damage(self, target, () => self.CurrentStats.ATK * 2 - target.CurrentStats.DEF,
-					false, neverCrit: true);
+					true, neverCrit: true);
 			},
 			hidden: true,
 			showFollowups: true

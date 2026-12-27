@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using OmoriSandbox.Actors;
 using OmoriSandbox.Battle;
@@ -56,6 +57,24 @@ internal partial class EnemyEditorComponent : Control
 	// registered emotions plus the pseudo-states enemies can be spawned in
 	private static string[] States => [.. Database.GetAllEmotionIds(), "hurt", "toast"];
 
+	internal static EnemyEditorComponent AddTo(TabContainer tabs, Node spriteParent, PackedScene scene, BattlePresetEnemy enemy = null)
+	{
+		if (enemy != null && !Database.GetAllEnemyNames().Contains(enemy.Name))
+		{
+			GD.PushWarning($"Skipping unknown enemy \"{enemy.Name}\" in preset");
+			return null;
+		}
+		AnimatedSprite2D enemySprite = new();
+		spriteParent.AddChild(enemySprite);
+		EnemyEditorComponent editor = scene.Instantiate<EnemyEditorComponent>();
+		tabs.AddChild(editor);
+		if (enemy != null)
+			editor.Init(enemySprite, enemy);
+		else
+			editor.Init(enemySprite);
+		return editor;
+	}
+
 	public override void _Ready()
 	{
 		AreaDropdown.AddItem("All");
@@ -105,9 +124,8 @@ internal partial class EnemyEditorComponent : Control
 
 	public void Init(AnimatedSprite2D animator, BattlePresetEnemy enemy)
 	{
-		if (!enemy.Position.StartsWith("Vector2"))
-			enemy.Position = "Vector2" + enemy.Position;
-		Init(animator, enemy.Name, GD.StrToVar(enemy.Position).AsVector2(), enemy.Emotion, (int)enemy.Layer, enemy.FallsOffScreen, enemy.GrayscaleOnDefeat, enemy.AdjustedStats, enemy.PreventBattlebackChanges, enemy.PreventBGMChanges);
+		GameManager.TryParsePosition(enemy, out Vector2 position);
+		Init(animator, enemy.Name, position, enemy.Emotion, (int)enemy.Layer, enemy.FallsOffScreen, enemy.GrayscaleOnDefeat, enemy.AdjustedStats, enemy.PreventBattlebackChanges, enemy.PreventBGMChanges);
 	}
 
 	public void Init(AnimatedSprite2D animator, string name, Vector2 position, string emotion, int layer, bool fallsOffScreen, bool grayscaleOnDefeat, Stats adjustedStats = default, bool preventBattlebackChanges = false, bool preventBGMChanges = false)

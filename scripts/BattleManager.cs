@@ -1896,8 +1896,7 @@ public partial class BattleManager : Node
 			return;
 		}
 
-		if ((SelectedAction.Target == SkillTarget.DeadAlly ||
-		     SelectedAction.Target == SkillTarget.AllDeadAllies && CurrentPartyMemberTarget > -1)
+		if (SelectedAction.Target == SkillTarget.DeadAlly
 		    && !CurrentParty.First(x => x.Position == CurrentPartyMemberTarget).Actor.IsToast)
 		{
 			AudioManager.Instance.PlaySFX("sys_buzzer", volume: 0.9f);
@@ -2219,7 +2218,7 @@ public partial class BattleManager : Node
 				{
 					Actor newTarget = currentAction.Targets[0] is Enemy
 						? null
-						: GetRandomAlivePartyMember();
+						: GetFirstDeadPartyMember() ?? GetAlivePartyMembers().FirstOrDefault();
 					if (newTarget == null)
 						noTarget = true;
 					else
@@ -2969,6 +2968,10 @@ public partial class BattleManager : Node
 			x.Actor.RemoveStatModifier("ObserveSingle");
 			x.Actor.RemoveStatModifier("ObserveMulti");
 			x.Actor.RemoveStatModifier("RandomEmotion");
+			if (!Stages[CurrentStage].KeepEmotion)
+				x.Actor.SetEmotionUnrecorded("neutral");
+			if (!Stages[CurrentStage].KeepStatusEffects)
+				x.Actor.ClearStatModifiersOnRecoverAll();
 			if (Stages[CurrentStage].HealParty)
 			{
 				if (x.Actor.IsToast)
@@ -2989,10 +2992,6 @@ public partial class BattleManager : Node
 
 			// drop the victory override, the emotion kept underneath shows again
 			x.Actor.ClearAnimation();
-			if (!Stages[CurrentStage].KeepEmotion)
-				x.Actor.SetEmotionUnrecorded("neutral");
-			if (!Stages[CurrentStage].KeepStatusEffects)
-				x.Actor.ClearStatModifiersOnRecoverAll();
 			x.Actor.ClearResult();
 			x.Actor.ClearSkillCooldowns();
 			x.UpdateStateIcons();
@@ -3014,6 +3013,14 @@ public partial class BattleManager : Node
 			PendingStageBGM = PlayStageBGM;
 		else
 			PlayStageBGM();
+		ClearQueuedCommands();
+		TurnCount = 0;
+		ProcessedStartOfTurn = false;
+		ResumingStartOfTurn = false;
+		AbortRequested = false;
+		PlayMode = false;
+		DeathBeatUsed = false;
+		BattleStartEnergy = Energy;
 		SpawnHooksArmed = true;
 		foreach (EnemyComponent component in Enemies.ToList())
 			RunGuarded(component.Actor.ApplyPassiveStatModifiers, $"{component.Actor.Name}.ApplyPassiveStatModifiers");
@@ -3023,14 +3030,6 @@ public partial class BattleManager : Node
 		await AnimationManager.Instance.WaitForTintOverlay(ColorsExtension.TransparentBlack, 0.5f);
 		if (StopEndOfBattleForRestart())
 			return;
-		ClearQueuedCommands();
-		TurnCount = 0;
-		ProcessedStartOfTurn = false;
-		ResumingStartOfTurn = false;
-		AbortRequested = false;
-		PlayMode = false;
-		DeathBeatUsed = false;
-		BattleStartEnergy = Energy;
 		// leave BattleOver so a restart during the next stage's intro dialogue
 		// queues (like the first stage's) instead of resetting mid-hook
 		InEndOfBattle = false;
@@ -3352,12 +3351,15 @@ public partial class BattleManager : Node
 		};
 	}
 
+	private static bool ForcesCritOnHit(Actor target) =>
+		target.HasStatModifier("Tickle") || target.HasStatModifier("BossmanFocus");
+
 	private int DamageCore(Actor self, Actor target, Func<float> damageFunc, DamageOptions options, bool juice,
 		DamageContext reflecting)
 	{
 		target = ResolveTransformed(target);
 		// VANILLA BUG: TICKLE never restores the critical hit it forces, so it lasts the rest of the action
-		if (InActionEffect && options.Crit != CritMode.Never && target.HasStatModifier("Tickle"))
+		if (InActionEffect && options.Crit != CritMode.Never && ForcesCritOnHit(target))
 			ActionForcedCrit = true;
 		if (!options.NeverMiss)
 		{
@@ -3383,7 +3385,7 @@ public partial class BattleManager : Node
 		context.Effectiveness = effectiveness;
 		bool critical =
 			(self.CurrentStats.LCK * .01f >= GameManager.Instance.Random.Randf() || options.Crit == CritMode.Always ||
-			 ActionForcedCrit || target.HasStatModifier("Tickle")) && options.Crit != CritMode.Never;
+			 ActionForcedCrit || ForcesCritOnHit(target)) && options.Crit != CritMode.Never;
 
 		// even though we know if the attack is a crit or not at this stage, pass false
 		// this may change in the future depending on feedback and use case
@@ -3976,7 +3978,7 @@ public partial class BattleManager : Node
 			return false;
 
 		EmotionGroup group = pool[GameManager.Instance.Random.RandiRange(0, pool.Count - 1)];
-		if (TryGetNextEmotionInGroup(who, group, out Emotion next) && !who.IsEmotionLocked && who.IsEmotionValid(next) && !who.IsImmuneToEmotion(next))
+		if (TryGetNextEmotionInGroup(who, group, out Emotion next) && who.CanFeelNow(next))
 			return who.SetEmotion(next.Id, silent);
 		if (!silent)
 			ShowEmotionNoEffect(who, group.Id);
@@ -4513,7 +4515,7 @@ public partial class BattleManager : Node
 		if (TryGetEmotionLanding(who, groupId, out int landing))
 			return MakeEmotionTier(who, groupId, landing, silent);
 
-		if (TryGetNextEmotionInGroup(who, group, out Emotion next) && !who.IsEmotionLocked && who.IsEmotionValid(next) && !who.IsImmuneToEmotion(next))
+		if (TryGetNextEmotionInGroup(who, group, out Emotion next) && who.CanFeelNow(next))
 			return who.SetEmotion(next.Id, silent);
 		if (!silent)
 			ShowEmotionNoEffect(who, group.Id);
@@ -4555,7 +4557,7 @@ public partial class BattleManager : Node
 		}
 		if (held == tier && !who.IsImmuneToEmotion(next))
 			who.RemoveOtherEmotionCategories(next);
-		if (held < tier && !who.IsEmotionLocked && who.IsEmotionValid(next) && !who.IsImmuneToEmotion(next))
+		if (held < tier && who.CanFeelNow(next))
 			return who.SetEmotion(next.Id, silent);
 		if (!silent)
 			ShowEmotionNoEffect(who, group.Id);
@@ -4905,32 +4907,21 @@ public partial class BattleManager : Node
 	/// <summary>
 	/// Retrieves all snacks in the inventory, as well as their quantities.
 	/// </summary>
-	public List<(Item, int)> GetSnacks()
-	{
-		List<(Item, int)> result = [];
-		foreach (var entry in Items)
-		{
-			if (Database.TryGetItem(entry.Key, out Item item))
-			{
-				if (!item.IsToy)
-					result.Add((item, entry.Value));
-			}
-		}
-
-		return result;
-	}
+	public List<(Item, int)> GetSnacks() => GetItems(false);
 
 	/// <summary>
 	/// Retrieves all toys in the inventory, as well as their quantities.
 	/// </summary>
-	public List<(Item, int)> GetToys()
+	public List<(Item, int)> GetToys() => GetItems(true);
+
+	private List<(Item, int)> GetItems(bool toys)
 	{
 		List<(Item, int)> result = [];
 		foreach (var entry in Items)
 		{
 			if (Database.TryGetItem(entry.Key, out Item item))
 			{
-				if (item.IsToy)
+				if (item.IsToy == toys)
 					result.Add((item, entry.Value));
 			}
 		}

@@ -550,7 +550,6 @@ public abstract class Enemy : Actor
 		if (!CanChangeBGM)
 			return false;
 		AudioManager.Instance.ForcePlayBGM(name, volume, pitch);
-		AudioManager.Instance.FadeBGMTo(volume, 0f);
 		return true;
 	}
 

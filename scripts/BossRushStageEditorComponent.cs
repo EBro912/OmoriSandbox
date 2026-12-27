@@ -13,21 +13,18 @@ internal partial class BossRushStageEditorComponent : Control
     [Export] private Button AddEnemyButton;
     [Export] public TabContainer Enemies { get; private set; }
     [Export] private PackedScene EnemyEditor;
-    [Export] public Node EnemyParent { get; private set; }
+    [Export] public Node2D EnemyParent { get; private set; }
 
     internal bool ChangesLocked;
 
     public override void _Ready()
     {
-        AddEnemyButton.Pressed += () =>
-        {
-            AnimatedSprite2D enemySprite = new();
-            EnemyParent.AddChild(enemySprite);
-            EnemyEditorComponent editor = EnemyEditor.Instantiate<EnemyEditorComponent>();
-            Enemies.AddChild(editor);
-            editor.Init(enemySprite);
-            editor.SetChangesLocked(ChangesLocked);
-        };
+        AddEnemyButton.Pressed += () => AddEnemy().SetChangesLocked(ChangesLocked);
+    }
+
+    internal EnemyEditorComponent AddEnemy(BattlePresetEnemy enemy = null)
+    {
+        return EnemyEditorComponent.AddTo(Enemies, EnemyParent, EnemyEditor, enemy);
     }
 
     public void CopyFrom(BattlePreset source)
@@ -40,14 +37,8 @@ internal partial class BossRushStageEditorComponent : Control
         BattlebackBGMEditor.BGMLoopPointValue = source.BGMLoopPoint;
         BattlebackBGMEditor.BGMPitchValue = source.BGMPitch;
         foreach (BattlePresetEnemy enemy in source.Enemies)
-        {
-            AnimatedSprite2D enemySprite = new();
-            EnemyParent.AddChild(enemySprite);
-            enemySprite.Visible = false;
-            EnemyEditorComponent editor = EnemyEditor.Instantiate<EnemyEditorComponent>();
-            Enemies.AddChild(editor);
-            editor.Init(enemySprite, enemy);
-        }
+            AddEnemy(enemy);
+        HideEnemies();
     }
     
     public void CopyFrom(BossRushStageEditorComponent source)
@@ -63,33 +54,19 @@ internal partial class BossRushStageEditorComponent : Control
         foreach (Node node in source.Enemies.GetChildren())
         {
             if (node is EnemyEditorComponent enemy)
-            {
-                AnimatedSprite2D enemySprite = new();
-                EnemyParent.AddChild(enemySprite);
-                enemySprite.Visible = false;
-                EnemyEditorComponent editor = EnemyEditor.Instantiate<EnemyEditorComponent>();
-                Enemies.AddChild(editor);
-                editor.Init(enemySprite, enemy.ToPreset());
-            }
+                AddEnemy(enemy.ToPreset());
         }
+        HideEnemies();
     }
 
     public void HideEnemies()
     {
-        foreach (Node child in EnemyParent.GetChildren())
-        {
-            if (child is AnimatedSprite2D sprite)
-                sprite.Visible = false;
-        }
+        EnemyParent.Visible = false;
     }
 
     public void ShowEnemies()
     {
-        foreach (Node child in EnemyParent.GetChildren())
-        {
-            if (child is AnimatedSprite2D sprite)
-                sprite.Visible = true;
-        }
+        EnemyParent.Visible = true;
     }
     
 }

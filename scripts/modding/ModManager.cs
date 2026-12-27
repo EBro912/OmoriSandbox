@@ -29,7 +29,7 @@ internal partial class ModManager : Node
 	private readonly HashSet<string> TriedFolders = [];
 	private readonly Dictionary<string, (long Size, DateTime Modified)> SeenZips = [];
 	private int ModsProcessed;
-	private int ModsTotal;
+	private int ModsTotal => VisibleDirectoriesAt("user://mods").Count(x => FileAccess.FileExists($"user://mods/{x}/mod.json"));
 	private bool LiveCheck;
 
 	internal double LiveCheckInterval = 1.0;
@@ -196,9 +196,11 @@ internal partial class ModManager : Node
 			if (TryLoadMod(dirName))
 				loaded++;
 		}
-		MainMenuManager.Instance.UpdateModsLoaded(ModsProcessed, ModsTotal);
+		UpdateModCount();
 		return loaded;
 	}
+
+	internal void UpdateModCount() => MainMenuManager.Instance.UpdateModsLoaded(ModsProcessed, ModsTotal);
 
 	internal void RequestLiveCheck()
 	{
@@ -287,8 +289,6 @@ internal partial class ModManager : Node
 	private bool TryLoadMod(string dirName)
 	{
 		TriedFolders.Add(dirName);
-		if (FileAccess.FileExists($"user://mods/{dirName}/mod.json"))
-			ModsTotal++;
 		try
 		{
 			if (!LoadMod(dirName))

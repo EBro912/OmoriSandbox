@@ -53,7 +53,7 @@ internal static class BasilRegistry
 			"Heals all friends JUICE by 20%. Greatly increases\na STAT if [actor] is feeling an EMOTION. Cost: 80",
 			target: SkillTarget.AllAllies,
 			cost: 80,
-			effect: async (self, targets) =>
+			effect: async (Actor self, IReadOnlyList<Actor> targets) =>
 			{
 				AnimationManager.Instance.PlayScreenAnimation(340, false);
 				await Wait.Milliseconds(1000);
@@ -61,18 +61,22 @@ internal static class BasilRegistry
 				foreach (Actor member in targets)
 				{
 					BattleManager.Instance.HealJuice(self, member, () => member.CurrentStats.MaxJuice * 0.2);
-					string modifier = member.CurrentEmotion.Group?.Id switch
+					(string modifier, string stat) = member.CurrentEmotion.Group?.Id switch
 					{
-						"happy" => "SpeedUp",
-						"sad" => "DefenseUp",
-						"angry" => "AttackUp",
-						_ => null
+						"happy" => ("SpeedUp", "SPEED"),
+						"sad" => ("DefenseUp", "DEFENSE"),
+						"angry" => ("AttackUp", "ATTACK"),
+						_ => (null, null)
 					};
-					if (modifier != null)
+					if (modifier == null)
+						continue;
+					if (member == self || member is PartyMember { Component.Position: 0 })
 					{
 						member.AddTierStatModifier(modifier, 3);
 						AnimationManager.Instance.PlayAnimation(214, member);
 					}
+					else
+						BattleLogManager.Instance.QueueMessage(self, member, $"[target]'s {stat} rose!");
 				}
 			}
 		);

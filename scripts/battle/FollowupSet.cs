@@ -106,7 +106,7 @@ public readonly struct FollowupEntry
 	/// <param name="path">The path to the bubble texture, from the mods folder.</param>
 	public static FollowupEntry FromModTexture(int targetPosition, string baseSkillName, string path)
 	{
-		return new FollowupEntry(targetPosition, baseSkillName, LoadModTexture(path), null);
+		return new FollowupEntry(targetPosition, baseSkillName, SandboxExtensions.LoadModTexture(path, "followup bubble"), null);
 	}
 
 	/// <summary>
@@ -120,21 +120,6 @@ public readonly struct FollowupEntry
 	public static FollowupEntry FromTexture(int targetPosition, string baseSkillName, Texture2D texture, Rect2? region = null)
 	{
 		return new FollowupEntry(targetPosition, baseSkillName, texture, region);
-	}
-
-	private static Texture2D LoadModTexture(string path)
-	{
-		if (!SandboxExtensions.IsSafeModPath(path))
-		{
-			GD.PushError($"Invalid followup bubble path '{path}' (path traversal not allowed)");
-			return null;
-		}
-		if (!FileAccess.FileExists("user://mods/" + path))
-		{
-			GD.PushError("Failed to find followup bubble at path: user://mods/" + path);
-			return null;
-		}
-		return ImageTexture.CreateFromImage(Image.LoadFromFile("user://mods/" + path));
 	}
 
 	/// <summary>
